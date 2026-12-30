@@ -49,6 +49,7 @@ Players can save a name, city and score after a run. Scores stay on their own de
 | `crew.js` | Chain crew, angry locals, CHP cruiser and flares |
 | `events.js` | Rotary snow blower and Officer Bird's perp walk |
 | `board.js`, `config.js` | Scoreboard, and the address of the sheet it saves to |
+| `share.js` | The picture you can download at the end |
 | `scoreboard/` | Google Sheet script and setup steps |
 | `town.js` | Truckee, breakable props and the collision lookup |
 | `drones.js` | Officer Bird's drones |
