@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Whiteout on I-80</title>
-<meta name="claude:search" content="A 3D arcade driving game set on Interstate 80 from Auburn over Donner Summit to Truckee in a blizzard, with real towns and bridges, on a five-minute or two-minute clock. Pick one of six vehicles, including a trail 4x4, a semi and a flying car, choose chains and handling, then race east while Officer Bird tries to spin you out. Dense snowy pine forest, dark blue storm light, headlights, blowing snow and green highway signs. A takedown racing game for keyboard or Xbox controller, with variable triggers.">
+<meta name="claude:search" content="A 3D arcade driving game set on Interstate 80 from Auburn over Donner Summit to Truckee in a blizzard, with real towns and bridges, on a five-minute or two-minute clock. Pick one of six vehicles, including a trail 4x4, a semi and a flying car, choose chains and handling, then race east while Officer Bird tries to spin you out, or switch him off. Dense snowy pine forest, dark blue storm light, headlights, blowing snow and green highway signs. A takedown racing game for keyboard or Xbox controller, with variable triggers.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:ital,wght@0,400;0,700;0,900;1,900&display=swap">
 <style>
 :root{color-scheme:dark;--green:#00633c;--amber:#ffb02e;--red:#ff4a36;--ink:#fff;--night:#0e161f}
@@ -42,11 +42,12 @@ h1{font-size:clamp(28px,3.6vw,44px);line-height:1;font-weight:900;font-style:ita
 <div class="row"><b>Length</b><div id="len" role="group" aria-label="Run length"></div></div>
 <div class="row"><b>Handling</b><div id="modes" role="group" aria-label="Handling"></div><p id="mt"></p></div>
 <div class="row"><b>Tire chains</b><div id="chn" role="group" aria-label="Tire chains"></div><p id="ct"></p></div>
+<div class="row"><b>Officer Bird</b><div id="brd" role="group" aria-label="Officer Bird"></div></div>
 <div class="row"><b>Graphics</b><div id="gfx" role="group" aria-label="Graphics"></div></div>
 <div class="go2"><button type="button" id="back">Back</button><button class="go" id="go" type="button">Drive to the Summit</button></div></div>
 </section>
 <style>
-#hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:0 1px 3px #000c,0 0 14px #0007}[data-state=play] #hud,[data-state=done] #hud,[data-state=pause] #hud{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:0 1px 3px #000c,0 0 14px #0007}[data-state=play] #hud,[data-state=done] #hud,[data-state=pause] #hud,[data-state=arrest] #hud{display:block}[data-state=arrest] #hud>:not(#msg):not(#rad){display:none}#fade{position:fixed;inset:0;background:#05080c;opacity:0;pointer-events:none;transition:opacity .4s}#fade.on{opacity:1}[data-state=arrest] #hud::before,[data-state=arrest] #hud::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#05080c;top:0}[data-state=arrest] #hud::after{top:auto;bottom:0}[data-state=arrest] #rad{bottom:calc(9vh + 14px)}
 #hud>div{position:absolute}.warn{color:var(--amber)!important}
 #tl{left:18px;top:14px;width:min(300px,34vw)}#tl svg{width:100%;height:auto;display:block;overflow:visible;filter:drop-shadow(0 1px 3px #000a)}#tl b{font-size:22px;font-weight:900}#tl p{font-size:15px}
 #pa{fill:#fff2}#pl{fill:none;stroke:#fff;stroke-width:3}#pk line{stroke:#fff8;stroke-width:2}#pd{fill:var(--amber);stroke:#1a1200;stroke-width:1.5}
@@ -65,6 +66,7 @@ h1{font-size:clamp(28px,3.6vw,44px);line-height:1;font-weight:900;font-style:ita
 #pause{display:none}[data-state=pause] #pause{display:grid}
 @media(max-width:760px){#tl p{font-size:14px}#rad{bottom:150px;max-width:80vw}#bl{font-size:14px}#gr{font-size:19px}}
 </style>
+<div id="fade"></div>
 <section id="hud" aria-live="off">
 <div id="ln"></div>
 <div id="tl"><svg viewBox="0 0 300 52" aria-hidden="true"><path id="pa"/><path id="pl"/><g id="pk"></g><circle id="pd" r="6"/></svg><b id="el"></b><p id="ds"></p></div>
@@ -84,5 +86,5 @@ h1{font-size:clamp(28px,3.6vw,44px);line-height:1;font-weight:900;font-style:ita
 <section id="fail" class="pane" hidden><div class="sign"><h2>3D graphics are off</h2><p>This game needs WebGL. Turn on hardware acceleration in your browser settings, then reload.</p></div></section>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('fail').hidden=false</script>
-<script src="pad.js"></script><script src="route.js"></script><script src="world.js"></script><script src="cars.js"></script><script src="forest.js"></script><script src="crew.js"></script><script src="game.js"></script>
+<script src="pad.js"></script><script src="route.js"></script><script src="world.js"></script><script src="cars.js"></script><script src="forest.js"></script><script src="crew.js"></script><script src="events.js"></script><script src="game.js"></script>
 </body></html>

@@ -338,18 +338,18 @@ function buildSnow(scene, count) {
 }
 
 // ---- Soft particles: wheel spray, exhaust of snow, sparks ----
-function buildPuffs(scene, n) {
+function buildPuffs(scene, n, al = .19, drag = 2.2) {
   const pos = new Float32Array(n * 3), dat = new Float32Array(n * 4), st = Array.from({ length: n }, () => ({ l: 0 })); let k = 0;
   const g = new T.BufferGeometry(), aP = new T.BufferAttribute(pos, 3), aD = new T.BufferAttribute(dat, 4); g.setAttribute('position', aP); g.setAttribute('d', aD);
   const u = { uN: U.noise, h: { value: 700 }, pc: { value: new T.Color(0, 0, 0) } };
   const m = new T.Points(g, new T.ShaderMaterial({
     uniforms: u, transparent: true, depthWrite: false, vertexShader: 'attribute vec4 d;uniform float h;varying vec2 v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);v=d.yz;gl_Position=projectionMatrix*p;gl_PointSize=d.w>0.?min(d.x*h/max(-p.z,.3),h*.3):0.;}',
-    fragmentShader: GN + 'uniform vec3 pc;varying vec2 v;void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q);float a=smoothstep(1.,.1,r);if(a*v.x<.02)discard;if(v.y<.5){a*=.35+.65*vn(gl_PointCoord*5.+v.x*9.);gl_FragColor=vec4(vec3(.50,.58,.68)+pc*.5,a*v.x*.19);}else gl_FragColor=vec4(vec3(6.,3.,1.),smoothstep(.6,.1,r)*v.x);}'
+    fragmentShader: GN + `uniform vec3 pc;varying vec2 v;void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q);float a=smoothstep(1.,.1,r);if(a*v.x<.02)discard;if(v.y<.5){a*=.35+.65*vn(gl_PointCoord*5.+v.x*9.);gl_FragColor=vec4(vec3(.50,.58,.68)+pc*.5,a*v.x*${al});}else gl_FragColor=vec4(vec3(6.,3.,1.),smoothstep(.6,.1,r)*v.x);}`
   })); m.frustumCulled = false; m.renderOrder = 4; scene.add(m);
   return {
     u, add(x, y, z, vx, vy, vz, size, life, spark = 0) { const p = st[k]; Object.assign(p, { x, y, z, vx, vy, vz, size, l: life, m: life, spark }); k = (k + 1) % n; },
     update(dt, w) {
-      for (let i = 0; i < n; i++) { const p = st[i]; if (p.l <= 0) { dat[i * 4 + 3] = 0; continue; } p.l -= dt; const dr = p.spark ? .5 : 2.2; if (!p.spark) { p.vx += (w.x - p.vx) * dr * dt; p.vz += (w.z - p.vz) * dr * dt; p.vy -= 1.5 * dt; } else p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const t = p.l / p.m; pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; dat[i * 4] = p.spark ? p.size : p.size * (1.9 - t); dat[i * 4 + 1] = p.spark ? t : t * t * Math.min(1, (1 - t) * 3.2); dat[i * 4 + 2] = p.spark; dat[i * 4 + 3] = 1; }
+      for (let i = 0; i < n; i++) { const p = st[i]; if (p.l <= 0) { dat[i * 4 + 3] = 0; continue; } p.l -= dt; const dr = p.spark ? .5 : drag; if (!p.spark) { p.vx += (w.x - p.vx) * dr * dt; p.vz += (w.z - p.vz) * dr * dt; p.vy -= 1.5 * dt; } else p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const t = p.l / p.m; pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; dat[i * 4] = p.spark ? p.size : p.size * (1.9 - t); dat[i * 4 + 1] = p.spark ? t : t * t * Math.min(1, (1 - t) * 3.2); dat[i * 4 + 2] = p.spark; dat[i * 4 + 3] = 1; }
       aP.needsUpdate = aD.needsUpdate = true;
     }
   };
@@ -372,13 +372,15 @@ function buildPost(R) {
   const sh = (u, f) => new T.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: 'varying vec2 v;' + f, depthTest: false, depthWrite: false });
   const bright = sh({ t: { value: null }, p: { value: new T.Vector2() } }, 'uniform sampler2D t;uniform vec2 p;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i==0||i==2?-1.:1.,i<2?-1.:1.);c+=min(texture2D(t,v+o*p).rgb,vec3(14.));}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.85,1.7,l),1.);}');
   const blur = sh({ t: { value: null }, d: { value: new T.Vector2() } }, 'uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316;c+=(texture2D(t,v+d*3.23).rgb+texture2D(t,v-d*3.23).rgb)*.0703;gl_FragColor=vec4(c,1.);}');
-  const fin = sh({ t: { value: null }, a: { value: lv[0][0].texture }, b: { value: lv[1][0].texture }, c: { value: lv[2][0].texture }, m: { value: mirror.texture }, mo: { value: 0 }, asp: { value: 1.6 }, sp: { value: 0 }, bo: { value: 0 }, hit: { value: 0 }, cop: { value: 0 }, px: { value: new T.Vector2() }, uT: U.time },
-    `uniform sampler2D t,a,b,c,m;uniform float sp,bo,hit,uT,mo,asp,cop;
+  const fin = sh({ t: { value: null }, a: { value: lv[0][0].texture }, b: { value: lv[1][0].texture }, c: { value: lv[2][0].texture }, m: { value: mirror.texture }, mo: { value: 0 }, asp: { value: 1.6 }, sp: { value: 0 }, bo: { value: 0 }, hit: { value: 0 }, cop: { value: 0 }, snw: { value: 0 }, sd: { value: 0 }, px: { value: new T.Vector2() }, uT: U.time },
+    `uniform sampler2D t,a,b,c,m;uniform float sp,bo,hit,uT,mo,asp,cop,snw,sd;
     vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);} uniform vec2 px; float lu(vec3 c){return sqrt(max(dot(c,vec3(.3,.59,.11)),0.));}
     // Edge smoothing on the finished picture (FXAA): a few reads per pixel instead of drawing everything two to four times.
     vec3 fx(vec2 p){vec3 m=texture2D(t,p).rgb;float a=lu(texture2D(t,p+px*vec2(-1.,-1.)).rgb),b=lu(texture2D(t,p+px*vec2(1.,-1.)).rgb),c=lu(texture2D(t,p+px*vec2(-1.,1.)).rgb),d=lu(texture2D(t,p+px).rgb),l=lu(m),lo=min(l,min(min(a,b),min(c,d))),hi=max(l,max(max(a,b),max(c,d))); if(hi-lo<max(.04,hi*.12))return m;
       vec2 q=vec2(-((a+b)-(c+d)),(a+c)-(b+d)); q=clamp(q/(min(abs(q.x),abs(q.y))+max((a+b+c+d)*.03,.008)),-6.,6.)*px; vec3 u=.5*(texture2D(t,p-q/6.).rgb+texture2D(t,p+q/6.).rgb),w=u*.5+.25*(texture2D(t,p-q*.5).rgb+texture2D(t,p+q*.5).rgb);float z=lu(w);return z<lo||z>hi?u:w;}
     float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    float vq(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1.,0.)),f.x),mix(hh(i+vec2(0.,1.)),hh(i+vec2(1.,1.)),f.x),f.y);}
+    float fb(vec2 p){return vq(p)*.5+vq(p*2.1+3.7)*.28+vq(p*4.7+9.1)*.15+vq(p*11.+1.3)*.07;}
     void main(){ vec2 d=v-vec2(.5,.47);float r=length(d*vec2(1.25,1.)); float k=sp*smoothstep(.16,.75,r)*.13; float j=hh(gl_FragCoord.xy)*.125; vec3 col=vec3(0.); float bl=length(d)*k/px.x;
       if(bl<1.5)col=fx(v); else {for(int i=0;i<8;i++)col+=texture2D(t,v-d*k*(float(i)/8.+j)).rgb; col*=.125;}
       float ca=(.0012+bo*.004+hit*.008)*r*2.; col.r=mix(col.r,texture2D(t,v-d*k*.5+d*ca).r,.5);col.b=mix(col.b,texture2D(t,v-d*k*.5-d*ca).b,.5);
@@ -387,6 +389,8 @@ function buildPost(R) {
       {float fr=smoothstep(.42,.78,length(d*vec2(1.05,1.25))+.10*sin(v.x*41.+sin(v.y*29.)*2.)*sin(v.y*37.+v.x*13.));col=mix(col,vec3(.42,.5,.6),fr*cop*.8);}
       col=aces(col*.92); col=pow(col,vec3(1./2.2)); float g=dot(col,vec3(.3,.59,.11)); col=mix(vec3(g),col,1.16); col=mix(col,col*col*(3.-2.*col),.35);
       col*=1.-smoothstep(.45,1.05,r)*.5; col+=(hh(gl_FragCoord.xy+uT)-.5)*.028; col=mix(col,vec3(1.),hit*.35);
+      // Snow thrown over the lens: clumps that fill in, then thin out and slide down.
+      if(snw>.005){vec2 s=vec2(v.x*asp,v.y+(1.-snw)*.35)*4.2+sd;float n=fb(s),f=n+r*.16,k=mix(.98,.33,snw),a=smoothstep(k,k+.09,f),sh=clamp((n-fb(s+vec2(-.12,.16)))*2.4+.5,0.,1.);col=mix(col,mix(vec3(.55,.65,.77),vec3(.93,.96,1.),sh),a*.97);}
       vec2 mp=(v-vec2(.5,.895))/vec2(.15,.15*asp*150./560.); if(mo>.01&&abs(mp.x)<1.&&abs(mp.y)<1.){vec2 u=vec2(.5-mp.x*.5,mp.y*.5+.5);vec3 q=pow(aces(texture2D(m,u).rgb*1.1),vec3(1./2.2));float e=smoothstep(1.,.985,abs(mp.x))*smoothstep(1.,.94,abs(mp.y));col=mix(col,mix(vec3(.015),q,e),mo);}
       gl_FragColor=vec4(col,1.);}`);
   const pass = (mat, target) => { quad.material = mat; R.setRenderTarget(target); R.render(sc, cam); };

@@ -8,6 +8,8 @@ Open `index.html` in Chrome, Edge, Firefox or Safari. You need an internet conne
 
 To play from a web link, turn on GitHub Pages: **Settings > Pages > Deploy from a branch > main > Save**.
 
+Officer Bird can be switched off on the run setup screen. With him on, the last stretch into Truckee is a final chase: spin out, wreck or stop near him and he walks you to his car.
+
 ## Controls
 
 | Action | Keyboard | Xbox controller |
@@ -33,6 +35,7 @@ To play from a web link, turn on GitHub Pages: **Settings > Pages > Deploy from 
 | `forest.js` | Trees |
 | `cars.js` | Vehicles and their specs |
 | `crew.js` | Chain crew, CHP officer, cruiser and flares |
+| `events.js` | Rotary snow blower and Officer Bird's perp walk |
 | `pad.js` | Controller support |
 | `game.js` | Physics, traffic, Officer Bird, camera, scoring and sound |
 
