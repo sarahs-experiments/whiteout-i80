@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Whiteout on I-80</title>
-<meta name="claude:search" content="A 3D arcade driving game set on Interstate 80 from Auburn over Donner Summit to Truckee in a blizzard, with real towns and bridges, on a five-minute or two-minute clock. Pick one of six vehicles, including a trail 4x4, a semi and a flying car, choose chains and handling, then race east while Officer Bird tries to spin you out, or switch him off. Dense snowy pine forest, dark blue storm light, headlights, blowing snow and green highway signs. A takedown racing game for keyboard or Xbox controller, with variable triggers.">
+<meta name="claude:search" content="A 3D arcade driving game set on Interstate 80 from Auburn over Donner Summit to Truckee in a blizzard, with real towns and bridges, on a five-minute or two-minute clock, then through a snowy railroad town where most things break. Pick one of six vehicles, including a trail 4x4, a semi and a flying car, choose chains and handling, then race east while Officer Bird tries to spin you out, or switch him off. Dense snowy pine forest, dark blue storm light, headlights, blowing snow and green highway signs. A takedown racing game for keyboard or Xbox controller, with variable triggers.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:ital,wght@0,400;0,700;0,900;1,900&display=swap">
 <style>
 :root{color-scheme:dark;--green:#00633c;--amber:#ffb02e;--red:#ff4a36;--ink:#fff;--night:#0e161f}
@@ -79,7 +79,7 @@ h1{font-size:clamp(28px,3.6vw,44px);line-height:1;font-weight:900;font-style:ita
 <div id="rad"><b>Radio:</b> <span id="radio"></span></div>
 <div id="br"><div id="spd">0</div><small>mph</small><div id="trg" aria-hidden="true"><i><b id="bb"></b></i><i><b id="tb"></b></i></div><div class="bar"><i id="bo"></i></div></div>
 </section>
-<section id="pause" class="pane"><div class="sign"><h2>Paused</h2><p id="fps"></p><p id="ptx">WASD drive, Space handbrake, Shift boost, C chains when stopped, F fly, E and Q up and down, V camera, R reset, M sound.</p><nav><button type="button" id="resume">Keep driving</button><button type="button" id="quit">Garage</button></nav></div></section>
+<section id="pause" class="pane"><div class="sign"><h2>Paused</h2><p id="fps"></p><p id="ptx">WASD drive, Space handbrake, Shift boost, C chains when stopped, F fly, E and Q up and down, V camera, R reset, M sound.</p><nav><button type="button" id="resume">Keep driving</button><button type="button" id="endrun" hidden>Finish run</button><button type="button" id="quit">Garage</button></nav></div></section>
 <section id="help" class="pane" hidden><div class="sign"><h2>Controls</h2>
 <p class="keys" id="kb"><b>WASD or arrows</b> drive, <b>Space</b> handbrake, <b>Shift</b> boost, <b>C</b> chains when stopped, <b>F</b> fly, <b>E / Q</b> up and down, <b>V</b> camera, <b>R</b> reset, <b>P</b> pause, <b>M</b> sound. In the garage, <b>drag</b> or <b>Q / E</b> to look around, <b>scroll</b> to zoom.</p>
 <p class="keys" id="cb"><b>Right trigger</b> accelerate, <b>Left trigger</b> brake and reverse, <b>Left stick</b> steer, <b>A</b> boost, <b>B</b> handbrake, <b>X</b> chains when stopped, <b>Y</b> camera, <b>D-pad up</b> take off, <b>RB / LB</b> up and down, <b>View</b> reset, <b>Menu</b> pause. In the garage, <b>right stick</b> to look around.</p>
@@ -91,5 +91,5 @@ h1{font-size:clamp(28px,3.6vw,44px);line-height:1;font-weight:900;font-style:ita
 <section id="fail" class="pane" hidden><div class="sign"><h2>3D graphics are off</h2><p>This game needs WebGL. Turn on hardware acceleration in your browser settings, then reload.</p></div></section>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('fail').hidden=false</script>
-<script src="pad.js?v=3"></script><script src="route.js?v=3"></script><script src="world.js?v=3"></script><script src="cars.js?v=3"></script><script src="forest.js?v=3"></script><script src="crew.js?v=3"></script><script src="events.js?v=3"></script><script src="config.js?v=3"></script><script src="board.js?v=3"></script><script src="game.js?v=3"></script>
+<script src="pad.js?v=4"></script><script src="route.js?v=4"></script><script src="world.js?v=4"></script><script src="cars.js?v=4"></script><script src="forest.js?v=4"></script><script src="crew.js?v=4"></script><script src="events.js?v=4"></script><script src="town.js?v=4"></script><script src="drones.js?v=4"></script><script src="config.js?v=4"></script><script src="board.js?v=4"></script><script src="game.js?v=4"></script>
 </body></html>

@@ -10,6 +10,10 @@ To play from a web link, turn on GitHub Pages: **Settings > Pages > Deploy from 
 
 Officer Bird can be switched off on the run setup screen. With him on, the last stretch into Truckee is a final chase: spin out, wreck or stop near him and he walks you to his car.
 
+## Truckee and the drones
+
+Past the Truckee sign, the highway runs into a small railroad town. Reach the finish line, then use the bonus time to smash up fences, lamps, awnings, snowmen and shop windows. Officer Bird sends drones after the flying car while it is in the air. They dive at the propellers, which smoke and lose power for a few seconds.
+
 ## Scoreboard
 
 Players can save a name, city and score after a run. Scores stay on their own device until you connect a Google Sheet: see [scoreboard/SETUP.md](scoreboard/SETUP.md). Once connected, the game guesses the player's city from their internet address using [GeoJS](https://www.geojs.io), and they can change or clear it before saving.
@@ -42,6 +46,8 @@ Players can save a name, city and score after a run. Scores stay on their own de
 | `events.js` | Rotary snow blower and Officer Bird's perp walk |
 | `board.js`, `config.js` | Scoreboard, and the address of the sheet it saves to |
 | `scoreboard/` | Google Sheet script and setup steps |
+| `town.js` | Truckee, breakable props and the collision lookup |
+| `drones.js` | Officer Bird's drones |
 | `pad.js` | Controller support |
 | `game.js` | Physics, traffic, Officer Bird, camera, scoring and sound |
 

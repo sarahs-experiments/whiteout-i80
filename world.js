@@ -35,13 +35,15 @@ function slope(s, e, up, n1, n2) {
   const cliff = sstep(.38, .72, noise(s * .0065 + n1, 9)); if (up > 0) return e * lerp(.22, 1.5, cliff * up) * (e > 45 ? .5 + 22.5 / e : 1) * (.75 + .5 * noise(s * .02, n2));
   return e * .62 * up * (.8 + .4 * noise(s * .015 + n1, 4));
 }
+// Truckee sits on level ground: 0 on the highway, 1 in town.
+const flatK = (s, lat) => s < ROAD.ta - 16 ? 0 : sstep(ROAD.ta - 16, ROAD.ta - 2, s) * (1 - sstep(ROAD.ta + 432, ROAD.ta + 452, s)) * (1 - sstep(59, 74, lat)) * (1 - sstep(63, 78, -lat));
 function terrainH(s, lat) {
-  const right = lat > 8.3; if (!right && lat > -25) return 0;
+  const right = lat > 8.3; if (!right && lat > -25) return 0; const fl = flatK(s, lat); if (fl > .999) return 0;
   const d = right ? lat - 8.3 : -25 - lat, br = at(BR, s), e = Math.max(0, d - (right ? 6 : 5)), up = at(right ? RU : LU, s), q = right ? 0 : 40;
   let h = (right ? 2 : 1.7) * sstep(0, 1.6, d) * (.85 + .4 * noise(s * .11, 3 + q)) + slope(s, e, up, q, lat * .03) + (noise(s * .06, lat * .09 + q) - .5) * Math.min(7, e * .35) + (noise(s * .2, lat * .22) - .5) * Math.min(1.8, e * .14);
   // American River canyon under the Foresthill Bridge
   if (right) { const c = sstep(ROAD.start + 470 * ROAD.k, ROAD.start + 340 * ROAD.k, s); h = lerp(h, .8 * sstep(0, 1.2, d) - 62 * sstep(2.5, 40, d) + Math.min(5, d * .12) * noise(s * .05, lat * .06), c * sstep(ROAD.start + 15, ROAD.start + 85, s)); }
-  return lerp(h, -13 * sstep(.1, .6, d) + (noise(s * .1, lat * .1) - .5) * 2 + Math.max(0, d - 24) * .1, br);
+  h *= 1 - fl; return lerp(h, -13 * sstep(.1, .6, d) + (noise(s * .1, lat * .1) - .5) * 2 + Math.max(0, d - 24) * .1, br);
 }
 
 // ---- Shared GLSL ----
@@ -183,15 +185,17 @@ function buildWorld(scene) {
   world.build = () => buildRoute(scene, world);
   // Draw only what the camera can see through the fog. back = looking behind, for the mirror.
   world.update = (s, ahead, full, back) => {
-    const lo = back ? s - 95 : s - 34, hi = back ? s + 4 : s + ahead; for (const g of world.chunks) g.visible = g.userData.s + 100 > lo && g.userData.s - 100 < hi;
+    const lo = back ? s - 95 : s > ROAD.ta - 30 ? s - Math.max(60, ahead) : s - 34, hi = back ? s + 4 : s + ahead; for (const g of world.chunks) g.visible = g.userData.s + 100 > lo && g.userData.s - 100 < hi;
     for (const c of world.cells) { const on = c.b > lo && c.a < hi, near = on && !back && c.a < s + full; c.full.visible = near; if (c.lite) c.lite.visible = on && !near; if (c.far) c.far.visible = on; }
   };
   return world;
 }
+// Highway signs and lamps that have been knocked over
+const FELLED = []; const fellStep = dt => { for (const o of FELLED) if (o.t < 1.45) { o.v += dt * 5 * (.25 + Math.sin(o.t)); o.t = Math.min(1.45, o.t + o.v * dt); o.g.quaternion.setFromAxisAngle(o.ax, o.t).multiply(o.q0); o.g.updateMatrix(); o.g.updateMatrixWorld(true); } }, fellReset = () => { for (const o of FELLED) { o.g.quaternion.copy(o.q0); o.g.updateMatrix(); o.g.updateMatrixWorld(true); o.hit.down = 0; } FELLED.length = 0; };
 let kit; // geometry and materials reused each time the road is rebuilt
 function buildRoute(scene, world) {
   for (const g of world.chunks) { scene.remove(g); g.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material?.map && !o.geometry.userData.keep && o.material.map !== glowTex) { o.material.map.dispose(); o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); }); }
-  world.chunks = []; world.cells = []; seed = 80; const P = {};
+  world.chunks = []; world.cells = []; HITS.clear(); FELLED.length = 0; seed = 80; const P = {};
   // --- Ground ribbons, in chunks ---
   const CH = 200, latR = [], latE = [], latT1 = [], latT2 = [];
   for (let x = -7.9; x <= 8.41; x += 1.358) latR.push(x);
@@ -207,7 +211,7 @@ function buildRoute(scene, world) {
     kit = { rockG, rockMat, railMat, poleMat, refl };
   }
   const { rockG, rockMat, railMat, poleMat, refl } = kit;
-  const blocked = (s, l) => (l > 0 && l < 22 && s > ROAD.start - 30 && s < ROAD.start + 40) || (l > 0 && l < 15 && Math.abs(s - ROAD.bay) < 14) || at(BR, s) > .001 || ROAD.over.some(o => Math.abs(o.s - s) < 17 && l < 50 && l > -66) || (l > 0 && s < ROAD.start + 430 * ROAD.k && s > ROAD.start + 34 && l > 10) || towns.some(t => Math.abs(t.s - s) < 60 && (l > 0 ? l > 19 && l < 48 : l < -33 && l > -60));
+  const blocked = (s, l) => (s > ROAD.ta - 12 && s < ROAD.ta + 440 && l < 66 && l > -70) || (l > 0 && l < 22 && s > ROAD.start - 30 && s < ROAD.start + 40) || (l > 0 && l < 15 && Math.abs(s - ROAD.bay) < 14) || at(BR, s) > .001 || ROAD.over.some(o => Math.abs(o.s - s) < 17 && l < 50 && l > -66) || (l > 0 && s < ROAD.start + 430 * ROAD.k && s > ROAD.start + 34 && l > 10) || towns.some(t => Math.abs(t.s - s) < 60 && (l > 0 ? l > 19 && l < 48 : l < -33 && l > -60));
   const towns = ROAD.towns.filter(t => ['Auburn', 'Colfax', 'Gold Run', 'Nyack', 'Cisco Grove', 'Kingvale', 'Soda Springs', 'Truckee'].includes(t.town)).map(t => ({ ...t, s: t.s + (t.town === 'Auburn' ? -30 : 70) }));
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(), V = new T.Vector3();
   const strip = (s0, s1, lats, hf, mat, ds, g) => {
@@ -222,16 +226,16 @@ function buildRoute(scene, world) {
     strip(s0, s1, latT1, terrainH, snowMat, 4, g); strip(s0, s1, latT2, terrainH, snowMat, 4, g);
     // Median barrier with a snow cap.
     const prof = [[-.3, 0], [-.27, .12], [-.12, .4], [-.09, .86], [.09, .86], [.12, .4], [.27, .12], [.3, 0]], pos = [], idx = [];
-    for (let i = 0; i <= 40; i++) for (const [a, b] of prof) { roadPos(s0 + i * 5, -8.05 + a, P); pos.push(P.x, P.y + b, P.z); }
+    for (let i = 0; i <= 40; i++) for (const [a, b] of prof) { roadPos(s0 + i * 5, -8.05 + a, P); pos.push(P.x, P.y + (s0 + i * 5 > ROAD.ta - 6 ? -.6 : b), P.z); }
     for (let i = 0; i < 40; i++) for (let j = 0; j < 7; j++) { const a = i * 8 + j; idx.push(a, a + 1, a + 8, a + 1, a + 9, a + 8); }
     g.add(new T.Mesh(geo(pos, idx), railMat));
-    strip(s0, s1, [-7.85, -7.65, -7.35, -6.9], (s, l) => (1 - at(BR, s)) * (-6.9 - l) * (.35 + .75 * noise(s * .13, 2)), snowMat, 4, g);
+    strip(s0, s1, [-7.85, -7.65, -7.35, -6.9], (s, l) => s > ROAD.ta - 6 ? -.4 : (1 - at(BR, s)) * (-6.9 - l) * (.35 + .75 * noise(s * .13, 2)), snowMat, 4, g);
     for (let q = 0; q < CH; q += 50) world.cells.push(plant(g, s0 + q, 50, blocked, P));
     { const n = 20, im = new T.InstancedMesh(rockG, rockMat, n);
-      for (let i = 0; i < n; i++) { const right = srnd() < .75, s = s0 + srnd() * CH, l = right ? 14 + srnd() * srnd() * 70 : -32 - srnd() * 50, r = blocked(s, l) ? .001 : .8 + srnd() * srnd() * 6; roadPos(s, l, P); Q.setFromEuler(E.set(srnd(), srnd() * 6, srnd())); M.compose(V.set(P.x, P.y + terrainH(s, l) + r * .1, P.z), Q, S.set(r, r * (.7 + srnd() * .6), r)); im.setMatrixAt(i, M); }
+      for (let i = 0; i < n; i++) { const right = srnd() < .75, s = s0 + srnd() * CH, l = right ? 14 + srnd() * srnd() * 70 : -32 - srnd() * 50, r = blocked(s, l) ? .001 : .8 + srnd() * srnd() * 6; if (r > .5) { const y = terrainH(s, l); solid(s, l, r * .75, r * .75, y + r * .7, {}, y - 1); } roadPos(s, l, P); Q.setFromEuler(E.set(srnd(), srnd() * 6, srnd())); M.compose(V.set(P.x, P.y + terrainH(s, l) + r * .1, P.z), Q, S.set(r, r * (.7 + srnd() * .6), r)); im.setMatrixAt(i, M); }
       im.computeBoundingSphere(); g.add(im); }
     { const n = 10, im = new T.InstancedMesh(new T.CylinderGeometry(.05, .05, 4.2, 6), poleMat, n), im2 = new T.InstancedMesh(new T.BoxGeometry(.14, .3, .14), refl, n);
-      for (let i = 0; i < n; i++) { const s = s0 + (i >> 1) * 40, l = i % 2 ? 9 : -25.4, k = at(BR, s) > .01 ? .001 : 1; roadPos(s, l, P); Q.identity(); M.compose(V.set(P.x, P.y + 2.1, P.z), Q, S.set(k, k, k)); im.setMatrixAt(i, M); M.compose(V.set(P.x, P.y + 3.4, P.z), Q, S); im2.setMatrixAt(i, M); }
+      for (let i = 0; i < n; i++) { const s = s0 + (i >> 1) * 40, l = i % 2 ? 9 : -25.4, k = at(BR, s) > .01 || s > ROAD.ta - 6 ? .001 : 1; roadPos(s, l, P); if (k === 1) HITS.add({ kind: 'pole', s, lat: l, x: P.x, z: P.z, hl: .1, hw: .1, y0: 0, y1: 4.2, im, im2, i }); Q.identity(); M.compose(V.set(P.x, P.y + 2.1, P.z), Q, S.set(k, k, k)); im.setMatrixAt(i, M); M.compose(V.set(P.x, P.y + 3.4, P.z), Q, S); im2.setMatrixAt(i, M); }
       im.computeBoundingSphere(); im2.computeBoundingSphere(); g.add(im, im2); }
     scene.add(g); world.chunks.push(g);
   }
@@ -240,8 +244,8 @@ function buildRoute(scene, world) {
   // --- Signs ---
   const steel = snowcap({ color: 0x737b82, roughness: .6, metalness: .5 }, 1, .6, .85);
   const face = (tex, w, h, em) => new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: em, roughness: .5 }));
-  const place = (g, s, lat) => { roadPos(s, lat, P); g.position.set(P.x, P.y, P.z); g.rotation.y = P.h + Math.PI; chunkOf(s).add(g); };
-  const side = (s, tex, w = 3.6, h = 1.8, lat = 10.6) => { const g = new T.Group(); for (const x of [-w * .3, w * .3]) { const p = new T.Mesh(new T.BoxGeometry(.14, 5.4, .14), steel); p.position.set(x, 2.7, -.1); g.add(p); } const f = face(tex, w, h, .33); f.position.y = 4.9; const b = new T.Mesh(new T.BoxGeometry(w, h, .08), steel); b.position.set(0, 4.9, -.06); g.add(f, b); place(g, s, lat); };
+  const knock = (g, s, lat, y1) => HITS.add({ kind: 'top', g, s, lat, x: g.position.x, z: g.position.z, hl: .3, hw: .3, y0: 0, y1 }), place = (g, s, lat) => { roadPos(s, lat, P); g.position.set(P.x, P.y, P.z); g.rotation.y = P.h + Math.PI; chunkOf(s).add(g); };
+  const side = (s, tex, w = 3.6, h = 1.8, lat = 10.6) => { const g = new T.Group(); for (const x of [-w * .3, w * .3]) { const p = new T.Mesh(new T.BoxGeometry(.14, 5.4, .14), steel); p.position.set(x, 2.7, -.1); g.add(p); } const f = face(tex, w, h, .33); f.position.y = 4.9; const b = new T.Mesh(new T.BoxGeometry(w, h, .08), steel); b.position.set(0, 4.9, -.06); g.add(f, b); place(g, s, lat); knock(g, s, lat, 5.8).hw = w / 2; };
   const lamp = (g, x, y, z, col, sz) => { const l = new T.Mesh(new T.BoxGeometry(.5, .12, .3), new T.MeshBasicMaterial({ color: new T.Color(col).multiplyScalar(5) })); l.position.set(x, y, z); const k = glow(col, sz, .75); k.position.set(x, y, z + .2); g.add(l, k); };
   const gantry = (s, faces, col = 0xffc27a) => {
     const g = new T.Group();
@@ -250,7 +254,7 @@ function buildRoute(scene, world) {
     for (let i = 0; i < 12; i++) { const b = new T.Mesh(new T.BoxGeometry(.09, 1.15, .09), steel); b.position.set(-9 + i * 1.55, 7.65, 0); b.rotation.z = i % 2 ? .75 : -.75; g.add(b); }
     for (const [tex, x, w, h, em] of faces) { const f = face(tex, w, h, em); f.position.set(x, 7.1, .32); const b = new T.Mesh(new T.BoxGeometry(w + .1, h + .1, .16), steel); b.position.set(x, 7.1, .2); g.add(f, b); }
     for (const x of [-7, -2.4, 2.4, 7]) lamp(g, x, 5.35, .9, col, 3.2);
-    place(g, s, 0); return g;
+    place(g, s, 0); solid(s, 0, .35, 9.6, 8.8, {}, 5.3); for (const x of [-9.4, 9]) solid(s, x, .25, .25, 8.3); return g;
   };
   // Town signs in their real order, thinned out when the road is short.
   const busy = []; const clear = (s, d) => busy.every(b => Math.abs(b - s) > d);
@@ -295,7 +299,7 @@ function buildRoute(scene, world) {
   // Town buildings, with lit windows through the snow.
   const lit = new T.MeshBasicMaterial({ color: new T.Color(3.2, 1.9, .8) });
   for (const t of towns) { const g = new T.Group(), wall = [], roof = [], win = [], cols = [0x6b4a36, 0x7c7f82, 0x5a2f28, 0x8a7a5e], many = ['Auburn', 'Colfax', 'Truckee'].includes(t.town) ? 9 : 4; const list = [];
-    for (let i = 0; i < many; i++) { const right = i % 3 === 1 && t.town !== 'Auburn', s = t.s - 52 + i * (104 / many) + srnd() * 5; if (s < 6 || ROAD.over.some(o => Math.abs(o.s - s) < 22) || at(BR, s) > .001 || at(BR, clamp(s + 8, 0, 1e5)) > .001) continue; const l = right ? 24 + srnd() * 16 : -40 - srnd() * 12; if (Math.abs(at(right ? RU : LU, s)) > .85) continue; roadPos(s, l, P); const y = P.y + terrainH(s, l) - .6, w = 7 + srnd() * 6, d = 7 + srnd() * 4, h = 3.6 + (srnd() < .4 ? 3 : 0), a = P.h + (srnd() - .5) * .5, T1 = q => q.rotateY(a).translate(P.x, y, P.z); list.push([T1(box(w, h + 3, d, 0, h / 2 - 1, 0)), cols[i % 4]]);
+    for (let i = 0; i < many; i++) { const right = i % 3 === 1 && t.town !== 'Auburn', s = t.s - 52 + i * (104 / many) + srnd() * 5; if (s < 6 || s > ROAD.ta - 24 || ROAD.over.some(o => Math.abs(o.s - s) < 22) || at(BR, s) > .001 || at(BR, clamp(s + 8, 0, 1e5)) > .001) continue; const l = right ? 24 + srnd() * 16 : -40 - srnd() * 12; if (Math.abs(at(right ? RU : LU, s)) > .85) continue; roadPos(s, l, P); const y = P.y + terrainH(s, l) - .6, w = 7 + srnd() * 6, d = 7 + srnd() * 4, h = 3.6 + (srnd() < .4 ? 3 : 0), hs = solid(s, l, d / 2, w / 2, y - P.y + h + w * .3, { wood: 1 }, y - P.y), a = P.h + (srnd() - .5) * .5, T1 = q => q.rotateY(a).translate(P.x, y, P.z); list.push([T1(box(w, h + 3, d, 0, h / 2 - 1, 0)), cols[i % 4]]);
       const sh = new T.Shape(); sh.moveTo(-w / 2 - .7, 0); sh.lineTo(0, w * .36); sh.lineTo(w / 2 + .7, 0); roof.push(T1(new T.ExtrudeGeometry(sh, { depth: d + 1.4, bevelEnabled: false }).translate(0, h + .45, -d / 2 - .7))); for (const y1 of h > 5 ? [1.7, 4.8] : [1.7]) for (let k = 0; k < 3; k++) if (srnd() < .75) for (const q of [1, -1]) { win.push(T1(box(1.1, 1.2, .1, (k - 1) * w * .29, y1, q * (d / 2 + .02)))); win.push(T1(box(.1, 1.2, 1.1, q * (w / 2 + .02), y1, (k - 1) * d * .29))); } }
     if (!list.length) continue; g.add(new T.Mesh(mergeGeos(list), snowcap({ vertexColors: true, roughness: .9 }, .8, .5, .8))); add(g, roof, snowcap({ color: 0x3b3d42, roughness: 1 }, 1, .1, .4)); if (win.length) add(g, win, lit); chunkOf(t.s).add(g); }
   // Sodium lamps at the start, checkpoints and finish
@@ -304,11 +308,11 @@ function buildRoute(scene, world) {
     const g = new T.Group(), p = new T.Mesh(new T.CylinderGeometry(.09, .14, 10.5, 8), steel); p.position.y = 5.25; const a = new T.Mesh(new T.BoxGeometry(2.6, .12, .12), steel); a.position.set(-1.2, 10.4, 0); g.add(p, a);
     lamp(g, -2.4, 10.3, 0, 0xffa24d, 7);
     const pool = new T.Mesh(new T.PlaneGeometry(24, 24), new T.MeshBasicMaterial({ map: glowTex, color: 0xff9a45, transparent: true, opacity: .3, blending: T.AdditiveBlending, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(-6, .12, 0); g.add(pool);
-    place(g, c + i * 46, 9.4);
+    place(g, c + i * 46, 9.4); knock(g, c + i * 46, 9.4, 10.4);
   }
   // Freeze everything static
   for (const g of world.chunks) g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
-
+  buildTown(scene);
 }
 const eastMat = patch(new T.MeshStandardMaterial({ color: 0xffffff, roughness: .9, envMapIntensity: .6 }), V_STATIC, `
   float s=vRC.x,x=vRC.y+16.4; float n=fb(vec2(s*.05,x*.3)),f=fb(vec2(s*.6,x*2.4)); float lane=mod(x+5.55,3.7)-1.85;
@@ -344,12 +348,12 @@ function buildPuffs(scene, n, al = .19, drag = 2.2) {
   const u = { uN: U.noise, h: { value: 700 }, pc: { value: new T.Color(0, 0, 0) } };
   const m = new T.Points(g, new T.ShaderMaterial({
     uniforms: u, transparent: true, depthWrite: false, vertexShader: 'attribute vec4 d;uniform float h;varying vec2 v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);v=d.yz;gl_Position=projectionMatrix*p;gl_PointSize=d.w>0.?min(d.x*h/max(-p.z,.3),h*.3):0.;}',
-    fragmentShader: GN + `uniform vec3 pc;varying vec2 v;void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q);float a=smoothstep(1.,.1,r);if(a*v.x<.02)discard;if(v.y<.5){a*=.35+.65*vn(gl_PointCoord*5.+v.x*9.);gl_FragColor=vec4(vec3(.50,.58,.68)+pc*.5,a*v.x*${al});}else gl_FragColor=vec4(vec3(6.,3.,1.),smoothstep(.6,.1,r)*v.x);}`
+    fragmentShader: GN + `uniform vec3 pc;varying vec2 v;void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q);float a=smoothstep(1.,.1,r);if(a*v.x<.02)discard;if(v.y<.5){a*=.35+.65*vn(gl_PointCoord*5.+v.x*9.);gl_FragColor=v.y>.1?vec4(vec3(.035,.037,.042),a*v.x*.62):vec4(vec3(.50,.58,.68)+pc*.5,a*v.x*${al});}else gl_FragColor=vec4(vec3(6.,3.,1.),smoothstep(.6,.1,r)*v.x);}`
   })); m.frustumCulled = false; m.renderOrder = 4; scene.add(m);
   return {
     u, add(x, y, z, vx, vy, vz, size, life, spark = 0) { const p = st[k]; Object.assign(p, { x, y, z, vx, vy, vz, size, l: life, m: life, spark }); k = (k + 1) % n; },
     update(dt, w) {
-      for (let i = 0; i < n; i++) { const p = st[i]; if (p.l <= 0) { dat[i * 4 + 3] = 0; continue; } p.l -= dt; const dr = p.spark ? .5 : drag; if (!p.spark) { p.vx += (w.x - p.vx) * dr * dt; p.vz += (w.z - p.vz) * dr * dt; p.vy -= 1.5 * dt; } else p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const t = p.l / p.m; pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; dat[i * 4] = p.spark ? p.size : p.size * (1.9 - t); dat[i * 4 + 1] = p.spark ? t : t * t * Math.min(1, (1 - t) * 3.2); dat[i * 4 + 2] = p.spark; dat[i * 4 + 3] = 1; }
+      for (let i = 0; i < n; i++) { const p = st[i]; if (p.l <= 0) { dat[i * 4 + 3] = 0; continue; } p.l -= dt; const sm = p.spark === .3, dr = sm ? 1.1 : p.spark ? .5 : drag; if (sm) { p.vx += (w.x * .5 - p.vx) * dr * dt; p.vz += (w.z * .5 - p.vz) * dr * dt; p.vy += 1.2 * dt; } else if (!p.spark) { p.vx += (w.x - p.vx) * dr * dt; p.vz += (w.z - p.vz) * dr * dt; p.vy -= 1.5 * dt; } else p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const t = p.l / p.m; pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; dat[i * 4] = p.spark && !sm ? p.size : p.size * (1.9 - t); dat[i * 4 + 1] = p.spark && !sm ? t : t * (sm ? 1 : t) * Math.min(1, (1 - t) * (sm ? 14 : 3.2)); dat[i * 4 + 2] = p.spark; dat[i * 4 + 3] = 1; }
       aP.needsUpdate = aD.needsUpdate = true;
     }
   };

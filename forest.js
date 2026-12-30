@@ -47,17 +47,17 @@ function makeForest(R, scene) {
 // The four rows also exist as cutouts, shown instead whenever that stretch is further away.
 const ROWS = [[4.2, 9], [9.5, 9], [15, 9.5], [21, 10], [30, 8], [42, 8.5]];
 function plant(g, s0, len, blocked, out) {
-  const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(), V = new T.Vector3(), near = [[], [], [], []], lite = [], far = [];
+  const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(), V = new T.Vector3(), near = [[], [], [], []], lite = [], far = [], trees = [];
   for (const side of [1, -1]) ROWS.forEach(([d0, gap], row) => {
     for (let q = srnd() * gap; q < len; q += gap * (.75 + srnd() * .5)) {
       const s = s0 + q, d = d0 + (srnd() - .5) * 4.4, l = side > 0 ? 8.3 + Math.max(3.4, d) : -25 - Math.max(3.4, d), e = at(PE, s) * 3.28, up = at(side > 0 ? RU : LU, s), pick = srnd(); let k = pick < .36 ? 0 : pick < .56 ? 1 : pick < .76 ? 2 : 3;
       if (row === 0 && k !== 2 && srnd() < .45) k = 2; if (row > 3 && k === 2) k = 0; if (k === 1 && e > 6600 && srnd() < .7) k = 3; if (blocked(s, l) || noise(s * .03 + 7, l * .05 + 20) < .12 || (up < -.8 && d > 38)) continue;
       const sc = .74 + srnd() * .6; roadPos(s, l, out); M.compose(V.set(out.x, out.y + terrainH(s, l) - .35, out.z), Q.setFromEuler(E.set((srnd() - .5) * .05, srnd() * 6.28, (srnd() - .5) * .05)), S.set(sc, sc * (.9 + srnd() * .28), sc));
-      if (row < 4) { near[k].push(M.clone()); lite.push([k, M.clone()]); } else far.push([k, M.clone()]);
+      if (row < 4) { const y = terrainH(s, l) - .35, K = TREES[k]; trees.push(HITS.add({ kind: 'tree', s, lat: l, x: out.x, z: out.z, hl: 1, hw: 1, y0: y, y1: y + K.h * sc * .96, r: k === 2 ? .7 : .75, br: K.r * sc * .75, small: k === 2, k, i: near[k].length })); near[k].push(M.clone()); lite.push([k, M.clone()]); } else far.push([k, M.clone()]);
     }
   });
   const cut = list => { if (!list.length) return null; const p = [], n = [], u = [], c = [], id = [], v = new T.Vector3(); for (const [k, m] of list) { const G0 = forest.kinds[k].far, A = G0.attributes, o = p.length / 3; for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(m); p.push(v.x, v.y, v.z); n.push(0, 1, 0); u.push(A.uv.getX(i), A.uv.getY(i)); c.push(A.color.getX(i), A.color.getY(i), A.color.getZ(i)); } for (const i of G0.index.array) id.push(o + i); }
     const q = new T.BufferGeometry(); for (const [name, a, z] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', c, 3]]) q.setAttribute(name, new T.Float32BufferAttribute(a, z)); q.setIndex(id); const me = new T.Mesh(q, forest.farM); g.add(me); return me; };
-  const full = new T.Group(); near.forEach((ms, k) => { if (!ms.length) return; for (const [geo, mat] of [[forest.kinds[k].g, forest.leaf], [forest.kinds[k].b, forest.wood]]) { const im = new T.InstancedMesh(geo, mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.boundingSphere.radius += 4; full.add(im); } }); g.add(full);
+  const full = new T.Group(); near.forEach((ms, k) => { if (!ms.length) return; for (const [geo, mat] of [[forest.kinds[k].g, forest.leaf], [forest.kinds[k].b, forest.wood]]) { const im = new T.InstancedMesh(geo, mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.boundingSphere.radius += 4; full.add(im); for (const t of trees) if (t.k === k) (t.ims ||= []).push(im); } }); g.add(full);
   return { a: s0, b: s0 + len, full, lite: cut(lite), far: cut(far) };
 }

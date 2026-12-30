@@ -34,7 +34,7 @@ function makeRoad(run, short) {
   H = Hs; const tw = node.filter((_, i) => RT[i][3] && kept(i)); let tv = 0; for (let i = 1; i < n; i++) tv += Math.abs(H[i] - H[i - 1]); const S = [0]; let seg = 0;
   for (let i = 1; i < n; i++) { while (seg < tw.length - 2 && i > tw[seg + 1]) seg++; S[i] = S[i - 1] + run * (.33 / (tw.length - 1) * (K[i] - K[i - 1]) / Math.max(1, K[tw[seg + 1]] - K[tw[seg]]) + .12 * (K[i] - K[i - 1]) / K[n - 1] + .55 * Math.abs(H[i] - H[i - 1]) / tv); }
   { const f = run / S[n - 1]; for (let i = 0; i < n; i++) S[i] *= f; } ROAD.k = clamp(run / 3000, .62, 1);
-  ROAD.run = run; ROAD.end = ROAD.start + run; ROAD.len = Math.ceil((ROAD.end + 760) / 200) * 200; N = ROAD.len / ROAD.step + 1;
+  ROAD.run = run; ROAD.end = ROAD.start + run; ROAD.ta = ROAD.end + 110; ROAD.len = Math.ceil((ROAD.end + 1000) / 200) * 200; N = ROAD.len / ROAD.step + 1;
   ROAD.nodes = RT.map((r, i) => ({ s: ROAD.start + S[node[i]], mi: D[node[i]] / 1609.34, elev: r[2], town: kept(i) && r[3], exit: r[4], on: kept(i) })); ROAD.towns = ROAD.nodes.filter(k => k.town);
   const S1 = S.map(v => v + ROAD.start), look = (xs, ys, s) => { if (s <= xs[0]) return ys[0]; const m = xs.length - 1; if (s >= xs[m]) return ys[m]; let a = 0, b = m; while (b - a > 1) { const k = (a + b) >> 1; xs[k] <= s ? a = k : b = k; } return lerp(ys[a], ys[b], (s - xs[a]) / Math.max(1e-6, xs[b] - xs[a])); };
   const ns = ROAD.nodes.map(k => k.s), grid = f => Array.from({ length: N }, (_, i) => f(i * ROAD.step));
