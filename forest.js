@@ -20,16 +20,17 @@ function snowTree(k) {
 }
 let forest;
 function makeForest(R, scene) {
-  seed = 1849; const sway = sh => { sh.uniforms.uT = U.time; sh.uniforms.uG = U.gust; sh.uniforms.uN = U.noise; sh.vertexShader = 'uniform float uT,uG;varying vec3 vTP;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-    vTP=position;
+  seed = 1849; const sway = sh => { sh.uniforms.uT = U.time; sh.uniforms.uG = U.gust; sh.uniforms.uN = U.noise; sh.vertexShader = 'uniform float uT,uG;varying vec3 vTP;varying vec2 vBP;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    vTP=position; vBP=(modelMatrix*vec4(position,1.)).xz;
     #ifdef USE_INSTANCING
+    vBP=(modelMatrix*instanceMatrix*vec4(position,1.)).xz;
     float ph=instanceMatrix[3].x*.13+instanceMatrix[3].z*.17; float am=(.0006+.0016*uG)*position.y*position.y*.55; transformed.x+=sin(uT*1.4+ph)*am+am*.8*uG; transformed.z+=cos(uT*1.1+ph)*am*.6;
     #endif`); };
   const lift = 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(.10,.13,.17);';
   // Fine clumps on the snow, and a little green breaking through where it has slipped off
   const leaf = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), wood = snowcap({ vertexColors: true, roughness: 1 }, .75, .1, .55);
-  leaf.onBeforeCompile = sh => { sway(sh); sh.fragmentShader = 'varying vec3 vTP;\n' + GN + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      vec2 tq=vec2(atan(vTP.z,vTP.x)*2.2,vTP.y*.9)+length(vTP.xz)*.7; float tn=fb(tq*1.6),t2=fb(tq*4.3+3.); diffuseColor.rgb*=.80+.34*tn; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.13,.09),smoothstep(.66,.74,t2)*.55*step(.2,diffuseColor.r));`)
+  leaf.onBeforeCompile = sh => { sway(sh); sh.uniforms.uBare = U.bare; sh.fragmentShader = 'varying vec3 vTP;varying vec2 vBP;\n' + GN + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 tq=vec2(atan(vTP.z,vTP.x)*2.2,vTP.y*.9)+length(vTP.xz)*.7; float tn=fb(tq*1.6),t2=fb(tq*4.3+3.); diffuseColor.rgb*=.80+.34*tn; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.13,.09),smoothstep(.66,.74,t2)*.55*step(.2,diffuseColor.r)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.022,.05,.03),vec3(.06,.115,.06),tn)*(.35+.75*diffuseColor.r),bareK(vBP));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       normal=normalize(normal+mat3(viewMatrix)*vec3(fb(tq*2.6)-fb(tq*2.6+vec2(.22,0.)),fb(tq*2.6+vec2(0.,.22))-fb(tq*2.6),0.)*1.3);`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + lift); };
   const kinds = TREES.map(k => { const [g, b] = snowTree(k); g.userData.keep = b.userData.keep = 1; return { ...k, g, b }; });
@@ -40,7 +41,7 @@ function makeForest(R, scene) {
     const p = [], n = [], u = [], c = [], id = []; for (let q = 0; q < 2; q++) { const an = q * 1.57, x = Math.cos(an) * w, z = Math.sin(an) * w, o = p.length / 3; p.push(-x, 0, -z, x, 0, z, x, k.h * 1.04, z, -x, k.h * 1.04, -z); for (let j = 0; j < 4; j++) n.push(0, 1, 0); u.push(i / 4 + .002, 0, (i + 1) / 4 - .002, 0, (i + 1) / 4 - .002, 1, i / 4 + .002, 1); c.push(.86, .88, .92, .86, .88, .92, 1, 1, 1, 1, 1, 1); id.push(o, o + 1, o + 2, o, o + 2, o + 3); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(id); g.userData.keep = 1; k.far = g; });
   rt.scissorTest = false; rt.viewport.set(0, 0, cw * 4, chh); R.setRenderTarget(null); R.setClearColor(oc, oa);
-  const farM = new T.MeshLambertMaterial({ map: rt.texture, vertexColors: true, alphaTest: .45, side: T.DoubleSide }); farM.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + lift); };
+  const farM = new T.MeshLambertMaterial({ map: rt.texture, vertexColors: true, alphaTest: .45, side: T.DoubleSide }); farM.onBeforeCompile = sh => { sh.uniforms.uBare = U.bare; sh.uniforms.uN = U.noise; sh.vertexShader = 'varying vec2 vBP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBP=(modelMatrix*vec4(position,1.)).xz;'); sh.fragmentShader = 'varying vec2 vBP;\n' + GN + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.1,.055)*(.3+diffuseColor.g),bareK(vBP));').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + lift); };
   forest = { kinds, leaf, wood, farM };
 }
 // Plant one 50 m stretch: four rows of real trees by the road, then two rows of cutouts that close off the view.

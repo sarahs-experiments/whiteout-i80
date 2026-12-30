@@ -51,8 +51,10 @@ const GN = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 // Smooth noise is read from one small tiling texture: far cheaper than computing it for every pixel.
 uniform sampler2D uN; float vn(vec2 p){return texture2D(uN,p*.0625).g;} float fb(vec2 p){return texture2D(uN,p*.0625).r;}
+// Around the starting line it is still raining: 1 where the ground is bare and wet, 0 where snow has settled.
+uniform vec4 uBare; float bareK(vec2 p){return uBare.w>0.?1.-smoothstep(uBare.z,uBare.w,distance(p,uBare.xy)+(vn(p*.11)-.5)*46.):0.;}
 `;
-const U = { time: { value: 0 }, gust: { value: 0 }, br: { value: new T.Vector4() }, noise: { value: null } };
+const U = { time: { value: 0 }, gust: { value: 0 }, br: { value: new T.Vector4() }, bare: { value: new T.Vector4() }, noise: { value: null } };
 { // Red: four octaves. Green: one octave. Tiles every 16 units.
   const n = 512, px = new Uint16Array(n * n * 4), P0 = 16, lat = (x, y, p, k) => hash(((x % p) + p) % p + k * 31, ((y % p) + p) % p + k * 57), v = (x, y, p, k) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return lerp(lerp(lat(i, j, p, k), lat(i + 1, j, p, k), f), lerp(lat(i, j + 1, p, k), lat(i + 1, j + 1, p, k), f), g); }, hf = T.DataUtils.toHalfFloat;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i / n * P0, y = j / n * P0, a = v(x, y, 16, 0), k = (j * n + i) * 4; px[k] = hf(a * .5 + v(x * 2, y * 2, 32, 1) * .28 + v(x * 4, y * 4, 64, 2) * .15 + v(x * 8, y * 8, 128, 3) * .07); px[k + 1] = hf(a); px[k + 3] = hf(1); }
@@ -61,7 +63,7 @@ const U = { time: { value: 0 }, gust: { value: 0 }, br: { value: new T.Vector4()
 
 function patch(mat, vert, color, rough, norm, decl = '', glowx = '') {
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uT = U.time; sh.uniforms.uG = U.gust; sh.uniforms.uBr = U.br; sh.uniforms.uN = U.noise;
+    sh.uniforms.uT = U.time; sh.uniforms.uG = U.gust; sh.uniforms.uBr = U.br; sh.uniforms.uBare = U.bare; sh.uniforms.uN = U.noise;
     sh.vertexShader = 'attribute vec2 rc;varying vec2 vRC;varying vec3 vWN;varying vec3 vWP;\n' + sh.vertexShader
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert);
     sh.fragmentShader = 'uniform float uT,uG;uniform vec4 uBr;varying vec2 vRC;varying vec3 vWN;varying vec3 vWP;\n' + GN + decl + sh.fragmentShader
@@ -94,10 +96,11 @@ const roadMat = patch(new T.MeshStandardMaterial({ color: 0xffffff, roughness: .
   c=mix(c,vec3(.86,.91,.97),drift*.85); c=mix(c,vec3(.80,.86,.93)*(.86+.22*fb(vec2(s*.9+x*.6,x*1.1))),pile*.95);
   c=mix(c,snow,smoothstep(5.8,7.4,abs(x))*.95);
   float jt=brg*(1.-smoothstep(.10,.16,abs(mod(s,18.)-9.))); c=mix(c,mix(vec3(.24,.25,.26),vec3(.5,.52,.54),fine),brg*.4); c=mix(c,vec3(.03),jt*.9);
+  float wet=bareK(vWP.xz); if(wet>0.){ vec3 w=mix(vec3(.022,.026,.032),vec3(.06,.066,.074),grit*.7+big*.3); w=mix(w,vec3(.72),dash*.85); w=mix(w,vec3(.7),edgeL*.8); w=mix(w,vec3(.72,.46,.05),edgeY*.85); w=mix(w,vec3(.05,.047,.04),smoothstep(6.4,7.6,abs(x))*.7); c=mix(c,w,wet); }
   diffuseColor.rgb=c;`,
-  'roughnessFactor=mix(mix(.92,.42,clamp(wear,0.,1.)),.1,ice*(1.-drift));',
+  'roughnessFactor=mix(mix(mix(.92,.42,clamp(wear,0.,1.)),.1,ice*(1.-drift)),mix(.12,.5,smoothstep(.4,.7,big+.25*fine)),wet);',
   `{float e=.12;float a=fb(vec2(s*.6,x*2.4)),b=fb(vec2((s+e)*.6,x*2.4)),d=fb(vec2(s*.6,(x+e)*2.4));
-   float amt=(1.-ice)*1.1+pile*1.6; normal=normalize(normal+mat3(viewMatrix)*vec3((a-b),0.,(a-d))*amt);}`);
+   float amt=((1.-ice)*1.1+pile*1.6)*(1.-wet*.88); normal=normalize(normal+mat3(viewMatrix)*vec3((a-b),0.,(a-d))*amt);}`);
 
 const snowMat = patch(new T.MeshLambertMaterial({ color: 0xffffff }), V_STATIC, `
   float n=fb(vWP.xz*.35),n2=fb(vWP.xz*2.2);
@@ -105,7 +108,7 @@ const snowMat = patch(new T.MeshLambertMaterial({ color: 0xffffff }), V_STATIC, 
   vec3 c=mix(vec3(.66,.72,.80),vec3(.90,.94,.98),n*.7+n2*.35);
   float dirt=(1.-smoothstep(8.3,10.2,abs(vRC.y)))*smoothstep(.35,.7,n2)*.45; c=mix(c,vec3(.33,.34,.35),dirt);
   vec3 g=mix(vec3(.14,.145,.155),vec3(.36,.36,.37),fb(vWP.xy*vec2(1.3,2.6)+vWP.z)); 
-  c=mix(c,g,rock*.92); diffuseColor.rgb=c;`,
+  c=mix(c,g,rock*.92); float wet=bareK(vWP.xz); if(wet>0.)c=mix(c,mix(mix(vec3(.075,.062,.042),vec3(.055,.085,.035),smoothstep(.35,.65,n)),vec3(.12,.11,.075),n2*.6),wet*(1.-rock*.8)); diffuseColor.rgb=c;`,
   '',
   `{float e=.15;float a=fb(vWP.xz*1.3),b=fb((vWP.xz+vec2(e,0.))*1.3),d=fb((vWP.xz+vec2(0.,e))*1.3);
    normal=normalize(normal+mat3(viewMatrix)*vec3(a-b,0.,a-d)*(1.4+rock*3.));}`, '', 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(.115,.145,.185);');
@@ -114,16 +117,16 @@ const snowMat = patch(new T.MeshLambertMaterial({ color: 0xffffff }), V_STATIC, 
 function snowcap(opts, amt = 1, stepA = .35, stepB = .7) {
   const m = new T.MeshStandardMaterial(opts);
   m.onBeforeCompile = sh => {
-    sh.uniforms.uSn = m.userData.sn = { value: amt }; sh.uniforms.uN = U.noise;
-    sh.vertexShader = 'varying vec3 vWN2;varying vec3 vOP;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vOP=position; vec3 wn2=normal;
+    sh.uniforms.uSn = m.userData.sn = { value: amt }; sh.uniforms.uN = U.noise; sh.uniforms.uBare = U.bare;
+    sh.vertexShader = 'varying vec3 vWN2;varying vec3 vOP;varying vec2 vBP;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vOP=position; vec3 wn2=normal; vec4 bp=vec4(position,1.);
       #ifdef USE_INSTANCING
-      wn2=mat3(instanceMatrix)*wn2;
+      wn2=mat3(instanceMatrix)*wn2; bp=instanceMatrix*bp;
       #endif
-      vWN2=normalize(mat3(modelMatrix)*wn2);`);
-    sh.fragmentShader = 'uniform float uSn;varying vec3 vWN2;varying vec3 vOP;\n' + GN + sh.fragmentShader
+      vBP=(modelMatrix*bp).xz; vWN2=normalize(mat3(modelMatrix)*wn2);`);
+    sh.fragmentShader = 'uniform float uSn;varying vec3 vWN2;varying vec3 vOP;varying vec2 vBP;\n' + GN + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
-      float cap=smoothstep(${stepA.toFixed(2)},${stepB.toFixed(2)},normalize(vWN2).y+(fb(vOP.xz*3.+vOP.y)-.5)*.6)*uSn;
+      float cap=smoothstep(${stepA.toFixed(2)},${stepB.toFixed(2)},normalize(vWN2).y+(fb(vOP.xz*3.+vOP.y)-.5)*.6)*uSn*(1.-bareK(vBP));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.91,.97),cap);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,cap);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-cap;');
@@ -317,25 +320,25 @@ function buildRoute(scene, world) {
 const eastMat = patch(new T.MeshStandardMaterial({ color: 0xffffff, roughness: .9, envMapIntensity: .6 }), V_STATIC, `
   float s=vRC.x,x=vRC.y+16.4; float n=fb(vec2(s*.05,x*.3)),f=fb(vec2(s*.6,x*2.4)); float lane=mod(x+5.55,3.7)-1.85;
   float rut=exp(-pow((abs(lane)-.82)/.3,2.))*step(abs(x),5.6)*smoothstep(.25,.6,n);
-  diffuseColor.rgb=mix(mix(vec3(.62,.68,.75),vec3(.86,.9,.95),f),vec3(.1,.11,.12),rut*.8);`, 'roughnessFactor=mix(.92,.45,rut);', '');
+  float wet=bareK(vWP.xz); diffuseColor.rgb=mix(mix(mix(vec3(.62,.68,.75),vec3(.86,.9,.95),f),vec3(.1,.11,.12),rut*.8),mix(vec3(.03,.034,.04),vec3(.07,.075,.08),f),wet);`, 'roughnessFactor=mix(mix(.92,.45,rut),.25,wet);', '');
 
 // ---- Falling / blowing snow: camera-following GPU box, streaked by relative velocity ----
 function buildSnow(scene, count) {
   const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   const r = new Float32Array(count * 4); for (let i = 0; i < r.length; i++) r[i] = Math.random(); g.setAttribute('r', new T.InstancedBufferAttribute(r, 4)); g.instanceCount = count;
-  const u = { cam: { value: new T.Vector3() }, vel: { value: new T.Vector3() }, off: { value: new T.Vector3() }, box: { value: new T.Vector3(56, 26, 56) }, base: { value: new T.Color(.52, .62, .74) }, hp: { value: new T.Vector3() }, hd: { value: new T.Vector3(0, 0, 1) }, hc: { value: 1 }, pp: { value: new T.Vector3(0, -99, 0) }, pc: { value: new T.Color(0, 0, 0) }, uT: U.time, shut: { value: .02 } };
+  const u = { cam: { value: new T.Vector3() }, vel: { value: new T.Vector3() }, off: { value: new T.Vector3() }, box: { value: new T.Vector3(56, 26, 56) }, base: { value: new T.Color(.52, .62, .74) }, hp: { value: new T.Vector3() }, hd: { value: new T.Vector3(0, 0, 1) }, hc: { value: 1 }, pp: { value: new T.Vector3(0, -99, 0) }, pc: { value: new T.Color(0, 0, 0) }, uT: U.time, shut: { value: .02 }, rn: { value: 0 } };
   const m = new T.Mesh(g, new T.ShaderMaterial({
     uniforms: u, transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: `
-    attribute vec4 r;uniform vec3 cam,vel,off,box,hp,hd,pp;uniform vec3 base,pc;uniform float uT,hc,shut;varying vec2 q;varying vec4 c;
-    void main(){ vec3 p=r.xyz*box+off*(.75+r.w*.5); p.x+=sin(uT*1.7+r.w*40.)*.35; p.z+=cos(uT*1.3+r.x*40.)*.35;
+    attribute vec4 r;uniform vec3 cam,vel,off,box,hp,hd,pp;uniform vec3 base,pc;uniform float uT,hc,shut,rn;varying vec2 q;varying vec4 c;
+    void main(){ vec3 p=r.xyz*box+off*(.75+r.w*.5); p.x+=sin(uT*1.7+r.w*40.)*.35*(1.-rn); p.z+=cos(uT*1.3+r.x*40.)*.35*(1.-rn);
       p=mod(p-cam,box)-box*.5; float d=length(p); vec3 w=p+cam;
       vec4 v=viewMatrix*vec4(w,1.); vec3 rv=(viewMatrix*vec4(vel,0.)).xyz*shut; 
       vec2 dir=rv.xy-v.xy/min(v.z,-.5)*rv.z; float L=length(dir); vec2 n=L>1e-4?dir/L:vec2(0.,1.); 
-      float sz=.016+.03*r.w*r.w; float len=min(sz+L*.5,1.1); vec2 o=n*position.y*len+vec2(-n.y,n.x)*position.x*sz; v.xy+=o;
+      float drop=step(r.y,rn); float sz=mix(.016+.03*r.w*r.w,.0055,drop); float len=min(sz+L*.5,1.1); vec2 o=n*position.y*len+vec2(-n.y,n.x)*position.x*sz; v.xy+=o;
       vec3 t=w-hp; float tl=length(t); float cone=smoothstep(.8,.97,dot(t/tl,hd))*exp(-tl*.045)*hc*5.;
       vec3 e=w-pp; float pl=9./(1.+dot(e,e)*.05);
       float fade=smoothstep(28.,16.,d)*smoothstep(.7,2.2,d); q=position.xy;
-      c=vec4(base+vec3(1.,.93,.8)*cone+pc*pl, fade*mix(1.,.34,smoothstep(.02,.6,L)));
+      c=vec4(base+vec3(1.,.93,.8)*cone+pc*pl, fade*mix(mix(1.,.34,smoothstep(.02,.6,L)),.44,drop));
       gl_Position=projectionMatrix*v; }`,
     fragmentShader: 'varying vec2 q;varying vec4 c;void main(){float a=smoothstep(1.,.15,length(q));gl_FragColor=vec4(c.rgb,c.a*a);}'
   })); m.frustumCulled = false; m.renderOrder = 5; scene.add(m); return { mesh: m, u };

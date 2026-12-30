@@ -10,6 +10,10 @@ To play from a web link, turn on GitHub Pages: **Settings > Pages > Deploy from 
 
 Officer Bird can be switched off on the run setup screen. With him on, the last stretch into Truckee is a final chase: spin out, wreck or stop near him and he walks you to his car.
 
+## The weather
+
+Each run starts with ten seconds of rain on wet pavement around Auburn, then turns to snow.
+
 ## Truckee and the drones
 
 Past the Truckee sign, the highway runs into a small railroad town. Reach the finish line, then use the bonus time to smash up fences, lamps, awnings, snowmen and shop windows. Officer Bird sends drones after the flying car while it is in the air. They dive at the propellers, which smoke and lose power for a few seconds.
