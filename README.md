@@ -60,6 +60,10 @@ Players can save a name, city and score after a run. Scores stay on their own de
 | `pad.js` | Controller support |
 | `game.js` | Physics, traffic, Officer Bird, camera, scoring and sound |
 
+## Visitor count
+
+The page uses [GoatCounter](https://www.goatcounter.com) to count visits. It sets no cookies.
+
 ## Credits
 
 Interchange coordinates come from [TravelMapping HighwayData](https://github.com/TravelMapping/HighwayData). Graphics use [three.js](https://threejs.org). The road is condensed and some elevations are estimates. This is a game: for real road conditions, call 511.
