@@ -269,7 +269,7 @@ function buildRoute(scene, world) {
   // Pit bay: painted box on the right-hand side, floodlit, with its own sign
   side(ROAD.bay - 14, signTex('chain', ['CHAIN CREW', 'PIT BAY']), 3.8, 2); busy.push(ROAD.bay - 14, ROAD.bay);
   { const g = new T.Group(), m = new T.MeshBasicMaterial({ color: new T.Color(2.6, 1.5, .2), transparent: true, opacity: .85 }), pz = [[box(.16, .02, 15, -2.2, .06, 0), 0xffffff], [box(.16, .02, 15, 2.2, .06, 0), 0xffffff], [box(4.5, .02, .16, 0, .06, 7.5), 0xffffff], [box(4.5, .02, .16, 0, .06, -7.5), 0xffffff]]; for (let i = -3; i < 4; i++) pz.push([new T.BoxGeometry(.3, .02, 1.5).rotateY(.7).translate(3, .06, i * 2.1), 0xffffff]); g.add(new T.Mesh(mergeGeos(pz), m));
-    for (const z of [-7, 7]) { g.add(new T.Mesh(box(.12, 5, .12, 4.9, 2.5, z), steel)); lamp(g, 4.6, 5, z, 0xe6f1ff, 4.5); } const pool = new T.Mesh(new T.PlaneGeometry(16, 24), new T.MeshBasicMaterial({ map: glowTex, color: 0xbfd8ff, transparent: true, opacity: .32, blending: T.AdditiveBlending, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.y = .1; g.add(pool); place(g, ROAD.bay, 4.9); }
+    for (const z of [-7, 7]) { g.add(new T.Mesh(box(.12, 5, .12, 4.9, 2.5, z), steel)); lamp(g, 4.6, 5, z, 0xe6f1ff, 4.5); } const pool = new T.Mesh(new T.PlaneGeometry(16, 24), new T.MeshBasicMaterial({ map: glowTex, color: 0xbfd8ff, transparent: true, opacity: .32, blending: T.AdditiveBlending, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.y = .1; g.add(pool); place(g, ROAD.bay, 4.9); g.rotation.order = 'YXZ'; g.rotation.x = Math.atan(at(PG, ROAD.bay)); }
   gantry(ROAD.summit, [[signTex('green', ['DONNER SUMMIT', 'ELEV 7227 FT'], 1024, 360), 0, 9, 3.2, .8]], 0xbfe0ff); busy.push(ROAD.summit);
   gantry(ROAD.end, [[signTex('green', ['TRUCKEE', 'EXIT 186'], 1024, 360), 0, 9, 3.2, .8]], 0xffc27a); busy.push(ROAD.end);
   for (const o of ROAD.over) busy.push(o.s);
@@ -311,7 +311,7 @@ function buildRoute(scene, world) {
     if (at(BR, c + i * 46) > 0 || ROAD.over.some(o => Math.abs(o.s - c - i * 46) < 14)) continue;
     const g = new T.Group(), p = new T.Mesh(new T.CylinderGeometry(.09, .14, 10.5, 8), steel); p.position.y = 5.25; const a = new T.Mesh(new T.BoxGeometry(2.6, .12, .12), steel); a.position.set(-1.2, 10.4, 0); g.add(p, a);
     lamp(g, -2.4, 10.3, 0, 0xffa24d, 7);
-    const pool = new T.Mesh(new T.PlaneGeometry(24, 24), new T.MeshBasicMaterial({ map: glowTex, color: 0xff9a45, transparent: true, opacity: .3, blending: T.AdditiveBlending, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(-6, .12, 0); g.add(pool);
+    const pool = new T.Mesh(new T.PlaneGeometry(24, 24), new T.MeshBasicMaterial({ map: glowTex, color: 0xff9a45, transparent: true, opacity: .2, blending: T.AdditiveBlending, depthWrite: false })); pool.rotation.x = -Math.PI / 2 + Math.atan(at(PG, c + i * 46)); pool.position.set(-6, .12, 0); /* lie along the slope */ g.add(pool);
     place(g, c + i * 46, 9.4); knock(g, c + i * 46, 9.4, 10.4);
   }
   // Freeze everything static
