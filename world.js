@@ -59,7 +59,7 @@ uniform sampler2D uN; float vn(vec2 p){return texture2D(uN,p*.0625).g;} float fb
 // Around the starting line it is still raining: 1 where the ground is bare and wet, 0 where snow has settled.
 uniform vec4 uBare; float bareK(vec2 p){return uBare.w>0.?1.-smoothstep(uBare.z,uBare.w,distance(p,uBare.xy)+(vn(p*.11)-.5)*46.):0.;}
 `;
-const U = { time: { value: 0 }, gust: { value: 0 }, br: { value: new T.Vector4() }, bare: { value: new T.Vector4() }, noise: { value: null } };
+const U = { time: { value: 0 }, gust: { value: 0 }, br: { value: new T.Vector4() }, bare: { value: new T.Vector4(0, 0, 0, 0) }, noise: { value: null } };
 { // Red: four octaves. Green: one octave. Tiles every 16 units.
   const n = 512, px = new Uint16Array(n * n * 4), P0 = 16, lat = (x, y, p, k) => hash(((x % p) + p) % p + k * 31, ((y % p) + p) % p + k * 57), v = (x, y, p, k) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return lerp(lerp(lat(i, j, p, k), lat(i + 1, j, p, k), f), lerp(lat(i, j + 1, p, k), lat(i + 1, j + 1, p, k), f), g); }, hf = T.DataUtils.toHalfFloat;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i / n * P0, y = j / n * P0, a = v(x, y, 16, 0), k = (j * n + i) * 4; px[k] = hf(a * .5 + v(x * 2, y * 2, 32, 1) * .28 + v(x * 4, y * 4, 64, 2) * .15 + v(x * 8, y * 8, 128, 3) * .07); px[k + 1] = hf(a); px[k + 3] = hf(1); }
