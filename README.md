@@ -10,6 +10,10 @@ To play from a web link, turn on GitHub Pages: **Settings > Pages > Deploy from 
 
 Officer Bird can be switched off on the run setup screen. With him on, the last stretch into Truckee is a final chase: spin out, wreck or stop near him and he walks you to his car.
 
+## Scoreboard
+
+Players can save a name, city and score after a run. Scores stay on their own device until you connect a Google Sheet: see [scoreboard/SETUP.md](scoreboard/SETUP.md). Once connected, the game guesses the player's city from their internet address using [GeoJS](https://www.geojs.io), and they can change or clear it before saving.
+
 ## Controls
 
 | Action | Keyboard | Xbox controller |
@@ -34,8 +38,10 @@ Officer Bird can be switched off on the run setup screen. With him on, the last 
 | `world.js` | Road, terrain, signs, snow and visual effects |
 | `forest.js` | Trees |
 | `cars.js` | Vehicles and their specs |
-| `crew.js` | Chain crew, CHP officer, cruiser and flares |
+| `crew.js` | Chain crew, angry locals, CHP cruiser and flares |
 | `events.js` | Rotary snow blower and Officer Bird's perp walk |
+| `board.js`, `config.js` | Scoreboard, and the address of the sheet it saves to |
+| `scoreboard/` | Google Sheet script and setup steps |
 | `pad.js` | Controller support |
 | `game.js` | Physics, traffic, Officer Bird, camera, scoring and sound |
 

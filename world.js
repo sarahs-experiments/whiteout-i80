@@ -390,7 +390,7 @@ function buildPost(R) {
       col=aces(col*.92); col=pow(col,vec3(1./2.2)); float g=dot(col,vec3(.3,.59,.11)); col=mix(vec3(g),col,1.16); col=mix(col,col*col*(3.-2.*col),.35);
       col*=1.-smoothstep(.45,1.05,r)*.5; col+=(hh(gl_FragCoord.xy+uT)-.5)*.028; col=mix(col,vec3(1.),hit*.35);
       // Snow thrown over the lens: clumps that fill in, then thin out and slide down.
-      if(snw>.005){vec2 s=vec2(v.x*asp,v.y+(1.-snw)*.35)*4.2+sd;float n=fb(s),f=n+r*.16,k=mix(.98,.33,snw),a=smoothstep(k,k+.09,f),sh=clamp((n-fb(s+vec2(-.12,.16)))*2.4+.5,0.,1.);col=mix(col,mix(vec3(.55,.65,.77),vec3(.93,.96,1.),sh),a*.97);}
+      if(snw>.005){vec2 s=vec2(v.x*asp,v.y+(1.-snw)*.35)*4.2+sd;float n=fb(s),f=n+r*.16,k=mix(.98,.33,snw),a=smoothstep(k,k+.09,f),sh=clamp((n-fb(s+vec2(-.12,.16)))*2.4+.5,0.,1.);col=mix(col,mix(vec3(.55,.65,.77),vec3(.93,.96,1.),sh),a*mix(.62,.8,smoothstep(k+.06,k+.34,f)));}
       vec2 mp=(v-vec2(.5,.895))/vec2(.15,.15*asp*150./560.); if(mo>.01&&abs(mp.x)<1.&&abs(mp.y)<1.){vec2 u=vec2(.5-mp.x*.5,mp.y*.5+.5);vec3 q=pow(aces(texture2D(m,u).rgb*1.1),vec3(1./2.2));float e=smoothstep(1.,.985,abs(mp.x))*smoothstep(1.,.94,abs(mp.y));col=mix(col,mix(vec3(.015),q,e),mo);}
       gl_FragColor=vec4(col,1.);}`);
   const pass = (mat, target) => { quad.material = mat; R.setRenderTarget(target); R.render(sc, cam); };
