@@ -10,6 +10,10 @@ To play from a web link, turn on GitHub Pages: **Settings > Pages > Deploy from 
 
 Officer Bird can be switched off on the run setup screen. With him on, the last stretch into Truckee is a final chase: spin out, wreck or stop near him and he walks you to his car.
 
+## Going the wrong way
+
+The two directions of I-80 are split by a ridge of plowed snow instead of a wall. Plow through it to drive against oncoming traffic for extra points and boost. The deeper the snow, the more it slows you down.
+
 ## The weather
 
 Each run starts with ten seconds of rain on wet pavement around Auburn, then turns to snow.

@@ -27,7 +27,7 @@ function doPost(e) {
   try {
     lock.waitLock(8000); const d = JSON.parse(e.postData.contents), score = Math.round(Number(d.score)), time = Math.round(Number(d.time));
     if (!(score >= 0 && score <= 500000) || !(time >= 0 && time <= 400)) return json_({ ok: false });
-    tab_().appendRow([new Date(), text_(d.name, 20) || 'Anonymous', text_(d.city, 40), score, d.len === 'short' ? '2 minutes' : '5 minutes', oneOf_(d.mode, ['Blend', 'Real', 'Burnout']), text_(d.car, 30), oneOf_(d.result, ['Out of time', 'Reached Truckee', 'Busted']), time]);
+    tab_().appendRow([new Date(), text_(d.name, 20) || 'Anonymous', text_(d.city, 40), score, d.len === 'short' ? '2 minutes' : '5 minutes', oneOf_(d.mode, ['Blend', 'Real', 'Arcade']), text_(d.car, 30), oneOf_(d.result, ['Out of time', 'Reached Truckee', 'Busted']), time]);
     SpreadsheetApp.flush(); return json_(board_());
   } catch (err) { return json_({ ok: false }); } finally { lock.releaseLock(); }
 }

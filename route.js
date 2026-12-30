@@ -17,7 +17,7 @@ const BRIDGES = [['over', '148A', 'Crystal Springs Rd'], ['over', '148B', 'Baxte
 // The 2-minute run keeps only these stretches, given as row numbers in RT (fractions fall between rows):
 // Foresthill Bridge, Colfax, Drum Forebay, Nyack chain control, Yuba Gap and its bridge, Soda Springs to the summit, the Donner Lake bends, Truckee.
 const SHORT = [[0, 2.4], [9.7, 10.6], [21.7, 22.4], [23.7, 24.5], [26.7, 29], [35.7, 40.6], [42.3, 43]];
-const ROAD = { step: 2, start: 120, wallL: -7.7, wallR: 8.4, lanes: [-3.7, 0, 3.7], east: -16.4 };
+const ROAD = { step: 2, start: 120, wallL: -24.4, wallR: 8.4, lanes: [-3.7, 0, 3.7], east: -16.4 };
 let N, PX, PZ, PH, PY, PG, PE, RU, LU, BR; // position, heading, height, grade, true elevation (m), hillside right/left, on-bridge
 const gsm = (A, k) => { const o = A.slice(), n = A.length; for (let p = 0; p < 3; p++) { let sum = 0, q = o.slice(); const g = i => q[i < 0 ? 0 : i >= n ? n - 1 : i]; for (let i = -k; i <= k; i++) sum += g(i); for (let i = 0; i < n; i++) { o[i] = sum / (2 * k + 1); sum += g(i + k + 1) - g(i - k); } } return o; };
 function makeRoad(run, short) {

@@ -47,6 +47,11 @@ function terrainH(s, lat) {
 }
 
 // ---- Shared GLSL ----
+// Height of the plowed ridge between the two directions of I-80. It drifts sideways, varies from knee-high to hood-high, and has gaps.
+function bermH(s, lat) {
+  if (lat > -4.6 || lat < -11.6 || s > ROAD.ta - 6) return 0; const c = -8.05 + (noise(s * .021, 61) - .5) * 1.5, w = .85 + 1.7 * noise(s * .034, 47), d = Math.abs(lat - c) / w; if (d >= 1) return 0;
+  const big = noise(s * .017, 83), H = .82 * (.25 + 1.45 * Math.pow(noise(s * .047, 29), 1.4) + .5 * noise(s * .21, 13)) * sstep(.2, .42, big); return H * Math.pow(1 - d * d, 1.15) * (.72 + .56 * noise(s * .55, lat * 1.3 + 9)) * (1 - at(BR, s)) * lerp(.4, 1, sstep(ROAD.start + 60, ROAD.start + 260, s));
+}
 const GN = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 // Smooth noise is read from one small tiling texture: far cheaper than computing it for every pixel.
@@ -227,12 +232,8 @@ function buildRoute(scene, world) {
     const g = new T.Group(), s1 = s0 + CH; g.userData.s = s0 + CH / 2;
     strip(s0, s1, latR, () => 0, roadMat, 5, g); strip(s0, s1, latE, () => 0, eastMat, 5, g);
     strip(s0, s1, latT1, terrainH, snowMat, 4, g); strip(s0, s1, latT2, terrainH, snowMat, 4, g);
-    // Median barrier with a snow cap.
-    const prof = [[-.3, 0], [-.27, .12], [-.12, .4], [-.09, .86], [.09, .86], [.12, .4], [.27, .12], [.3, 0]], pos = [], idx = [];
-    for (let i = 0; i <= 40; i++) for (const [a, b] of prof) { roadPos(s0 + i * 5, -8.05 + a, P); pos.push(P.x, P.y + (s0 + i * 5 > ROAD.ta - 6 ? -.6 : b), P.z); }
-    for (let i = 0; i < 40; i++) for (let j = 0; j < 7; j++) { const a = i * 8 + j; idx.push(a, a + 1, a + 8, a + 1, a + 9, a + 8); }
-    g.add(new T.Mesh(geo(pos, idx), railMat));
-    strip(s0, s1, [-7.85, -7.65, -7.35, -6.9], (s, l) => s > ROAD.ta - 6 ? -.4 : (1 - at(BR, s)) * (-6.9 - l) * (.35 + .75 * noise(s * .13, 2)), snowMat, 4, g);
+    // The median: a ridge of plowed snow that wanders, swells and thins out. Close together so its lumps read.
+    { const lats = []; for (let l = -11.6; l <= -4.6; l += .5) lats.push(l); strip(s0, s1, lats, (s, l) => { const h = bermH(s, l); return h > .02 ? h + .02 : -.12; }, snowMat, 2, g); }
     for (let q = 0; q < CH; q += 50) world.cells.push(plant(g, s0 + q, 50, blocked, P));
     { const n = 20, im = new T.InstancedMesh(rockG, rockMat, n);
       for (let i = 0; i < n; i++) { const right = srnd() < .75, s = s0 + srnd() * CH, l = right ? 14 + srnd() * srnd() * 70 : -32 - srnd() * 50, r = blocked(s, l) ? .001 : .8 + srnd() * srnd() * 6; if (r > .5) { const y = terrainH(s, l); solid(s, l, r * .75, r * .75, y + r * .7, {}, y - 1); } roadPos(s, l, P); Q.setFromEuler(E.set(srnd(), srnd() * 6, srnd())); M.compose(V.set(P.x, P.y + terrainH(s, l) + r * .1, P.z), Q, S.set(r, r * (.7 + srnd() * .6), r)); im.setMatrixAt(i, M); }
@@ -280,7 +281,7 @@ function buildRoute(scene, world) {
   const add = (g, list, mat) => g.add(new T.Mesh(mergeGeos(list.map(x => [x, 0xffffff])), mat));
   // Roads that cross over I-80: girder, columns in the median, sloped abutments.
   for (const o of ROAD.over) {
-    const g = new T.Group(), c = [box(56, 1.25, 9.5, -8, 6.15, 0), box(56, .25, 11, -8, 6.85, 0)]; for (const z of [-5.3, 5.3]) c.push(box(56, .95, .28, -8, 7.4, z)); for (const z of [-3, 0, 3]) c.push(new T.CylinderGeometry(.5, .5, 6, 14).translate(-8.05, 2.8, z)); c.push(box(1.3, 1, 9, -8.05, 5.2, 0)); add(g, c, concrete);
+    const g = new T.Group(), c = [box(56, 1.25, 9.5, -8, 6.15, 0), box(56, .25, 11, -8, 6.85, 0)]; for (const z of [-5.3, 5.3]) c.push(box(56, .95, .28, -8, 7.4, z)); for (const z of [-3, 0, 3]) c.push(new T.CylinderGeometry(.5, .5, 6, 14).translate(-8.05, 2.8, z)); solid(o.s, -8.05, 3.6, .5, 5.4); c.push(box(1.3, 1, 9, -8.05, 5.2, 0)); add(g, c, concrete);
     for (const z of [-5.3, 5.3]) { const f = []; for (let x = -34; x <= 20; x += 2.6) f.push(box(.06, 1.5, .06, x, 8.5, z)); for (const y of [8.4, 9.2]) f.push(box(56, .05, .05, -8, y, z)); add(g, f, steel); }
     for (const q of [1, -1]) { const x0 = q > 0 ? 9.6 : -26.4, v = [[0, -1, -13], [0, -1, 13], [4.8, 5.9, -5.6], [4.8, 5.9, 5.6], [70, -9, -26], [70, -9, 26], [44, 5.9, -5.6], [44, 5.9, 5.6]].map(p => [x0 + p[0] * q, p[1], p[2]]), t = [[0, 1, 3], [0, 3, 2], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]], pos = [], idx = []; for (const f of t) { const w = q > 0 ? f : [f[0], f[2], f[1]]; for (const i of w) { idx.push(pos.length / 3); pos.push(...v[i]); } } g.add(new T.Mesh(geo(pos, idx), bank)); }
     const f = face(signTex('green', [o.name], 1024, 190), 6.4, 1.15, .5); f.position.set(0, 6.15, 4.85); g.add(f); lamp(g, -3.7, 5.42, 0, 0xffc27a, 3); lamp(g, 3.7, 5.42, 0, 0xffc27a, 3); place(g, o.s, 0);
