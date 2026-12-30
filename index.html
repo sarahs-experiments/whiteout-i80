@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whiteout on I-80</title>
+<meta name="claude:search" content="A 3D arcade driving game set on Interstate 80 from Auburn over Donner Summit to Truckee in a blizzard, with real towns and bridges, on a five-minute or two-minute clock. Pick one of six vehicles, including a trail 4x4, a semi and a flying car, choose chains and handling, then race east while Officer Bird tries to spin you out. Dense snowy pine forest, dark blue storm light, headlights, blowing snow and green highway signs. A takedown racing game for keyboard or Xbox controller, with variable triggers.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:ital,wght@0,400;0,700;0,900;1,900&display=swap">
+<style>
+:root{color-scheme:dark;--green:#00633c;--amber:#ffb02e;--red:#ff4a36;--ink:#fff;--night:#0e161f}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#33424f;color:var(--ink);font:400 16px/1.4 Overpass,"Arial Narrow",Arial,sans-serif;overflow:hidden;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}h1,h2,p,dl,dd{margin:0}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+button{font:700 16px/1.2 inherit;font-family:inherit;color:#fff;background:#0009;border:2px solid #fff5;border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:#fff}button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}button[aria-pressed=true]{background:#fff;color:#0b1a14;border-color:#fff}
+.go{position:sticky;bottom:0;background:var(--green);border:3px solid #fff;font-weight:900;font-size:22px;padding:12px 28px;border-radius:12px}.go:hover{background:#007c4b}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body data-state="load">
+<canvas id="view" tabindex="0" aria-label="Driving view"></canvas>
+<style>
+#menu{position:fixed;inset:0;display:none;padding:clamp(14px,2.6vw,30px)}[data-state=menu] #menu,[data-state=load] #menu{display:block}
+#menu header{position:absolute;left:clamp(16px,2.8vw,34px);right:clamp(16px,2.8vw,34px);top:clamp(12px,2.4vh,24px);display:flex;justify-content:space-between;align-items:flex-start;gap:16px;text-shadow:0 2px 10px #0009;z-index:2;pointer-events:none}#ctl{pointer-events:auto}
+h1{font-size:clamp(28px,3.6vw,44px);line-height:1;font-weight:900;font-style:italic}#wx{color:var(--amber);background:#0b0b0ac4;border-radius:6px;padding:4px 10px 2px;font-weight:700;font-size:15px;margin-top:9px;width:max-content;max-width:100%;text-shadow:none}#ps.ok{color:#a4f5c4;font-weight:700;font-size:15px}#ps:not(.ok){display:none}
+.step{position:absolute;left:0;right:0;bottom:0;padding:70px clamp(16px,2.8vw,34px) clamp(14px,2.6vh,26px)}[data-step="1"] #s2,[data-step="2"] #s1{display:none}
+#s1{background:linear-gradient(#0b131b00,#0b131bd9 52%);display:grid;justify-items:center;gap:10px;text-align:center}
+.pick{display:flex;align-items:center;justify-content:center;gap:14px;width:min(760px,100%)}.pick>div{flex:1}.pick h2{font-size:clamp(28px,4.4vw,50px);line-height:1.05;font-weight:900}.pick p{font-size:17px}
+#hint{font-size:15px;font-weight:700;background:#0b131b99;border-radius:99px;padding:5px 14px 3px;transition:opacity .5s}#hint.off{opacity:0}#menu{touch-action:none;cursor:grab;user-select:none}#menu.drag{cursor:grabbing}#s2{cursor:default;touch-action:auto}
+.ar{width:58px;height:58px;border-radius:50%;padding:0;flex:none;font-size:30px;line-height:1;background:#0008}
+#cx{display:flex;justify-content:center;gap:clamp(18px,4vw,44px)}#cx div{display:grid}#cx dt{order:2;font-size:14px;color:#d5e0e9}#cx dd{font-size:clamp(20px,2.6vw,28px);font-weight:900;line-height:1.1}
+#cars{display:flex}#cars button{background:none;border:0;min-height:32px;padding:0 6px}#cars button::before{content:"";display:block;width:26px;height:6px;border-radius:3px;background:#fff6}#cars button[aria-pressed=true]::before{background:#fff}
+#s2{top:0;width:min(520px,100%);background:linear-gradient(90deg,#0b131be0,#0b131bb8 70%,#0b131b00);display:flex;flex-direction:column;justify-content:center;gap:14px;overflow-y:auto;padding-top:110px}#s2 h2{font-size:30px;font-weight:900;line-height:1.1}
+.row{display:grid;gap:5px;width:min(420px,100%)}.row>div{display:flex;gap:6px}.row>div button{flex:1;padding:6px}.row p{font-size:14px;color:#dfe8ef;min-height:1.4em}.go2{display:flex;gap:10px;width:min(420px,100%)}.go2 .go{flex:1;padding:10px}
+.keys{font-size:16px;line-height:1.7}.padnav button:focus{outline:4px solid var(--amber);outline-offset:2px}.padnav #cars button:focus{outline-offset:-2px}
+@media(max-height:560px){.step{padding-top:40px}#s2{justify-content:flex-start;padding-top:90px}.pick p{font-size:15px}}
+</style>
+<section id="menu" data-step="1">
+<header><div><h1>Whiteout on I-80</h1><p id="wx">Blizzard warning until 4 AM Saturday</p><p id="ps"></p></div><button type="button" id="ctl">Controls</button></header>
+<div class="step" id="s1">
+<p id="hint">Drag to look around</p>
+<div class="pick"><button type="button" class="ar" id="prev" aria-label="Previous vehicle">&#8249;</button><div><h2 id="cnm" aria-live="polite"></h2><p id="cn"></p></div><button type="button" class="ar" id="next" aria-label="Next vehicle">&#8250;</button></div>
+<dl id="cx"></dl><div id="cars" role="group" aria-label="All vehicles"></div>
+<button class="go" id="pickgo" type="button">Choose this one</button></div>
+<div class="step" id="s2"><h2>Set up your run</h2>
+<div class="row"><b>Length</b><div id="len" role="group" aria-label="Run length"></div></div>
+<div class="row"><b>Handling</b><div id="modes" role="group" aria-label="Handling"></div><p id="mt"></p></div>
+<div class="row"><b>Tire chains</b><div id="chn" role="group" aria-label="Tire chains"></div><p id="ct"></p></div>
+<div class="row"><b>Graphics</b><div id="gfx" role="group" aria-label="Graphics"></div></div>
+<div class="go2"><button type="button" id="back">Back</button><button class="go" id="go" type="button">Drive to the Summit</button></div></div>
+</section>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:0 1px 3px #000c,0 0 14px #0007}[data-state=play] #hud,[data-state=done] #hud,[data-state=pause] #hud{display:block}
+#hud>div{position:absolute}.warn{color:var(--amber)!important}
+#tl{left:18px;top:14px;width:min(300px,34vw)}#tl svg{width:100%;height:auto;display:block;overflow:visible;filter:drop-shadow(0 1px 3px #000a)}#tl b{font-size:22px;font-weight:900}#tl p{font-size:15px}
+#pa{fill:#fff2}#pl{fill:none;stroke:#fff;stroke-width:3}#pk line{stroke:#fff8;stroke-width:2}#pd{fill:var(--amber);stroke:#1a1200;stroke-width:1.5}
+#tr{right:18px;top:10px;text-align:right}#tm{font-size:clamp(38px,5.4vw,62px);font-weight:900;font-style:italic;line-height:1}#tm.low{color:var(--red)}#sc{font-size:22px;font-weight:700}#pb{pointer-events:auto;margin-top:6px;padding:4px 12px;font-size:14px}
+#feed{right:18px;top:176px;text-align:right;font-weight:700;font-size:16px;line-height:1.5}
+#br{right:22px;bottom:16px;text-align:right}#spd{font-size:clamp(76px,12vw,136px);font-weight:900;font-style:italic;line-height:.82;letter-spacing:-.03em}#br small{font-size:18px;font-weight:700}
+.bar{width:clamp(180px,26vw,310px);height:16px;border:2px solid #fff;border-radius:4px;transform:skewX(-14deg);overflow:hidden;background:#0007;margin:8px 0 0 auto}.bar i{display:block;height:100%;transform-origin:right;background:linear-gradient(90deg,#ffd45e,#ff6a13)}.nb .bar{display:none}#trg{display:none;position:absolute;right:calc(100% + 14px);bottom:26px;gap:6px}.pad #trg{display:flex}#trg i{width:14px;height:92px;border:2px solid #fff;border-radius:4px;background:#0007;overflow:hidden}#trg b{display:block;height:100%;transform:scaleY(0);transform-origin:bottom;background:#5be08a}#trg #bb{background:var(--red)}
+#bl{left:18px;bottom:16px;font-size:16px;font-weight:700;line-height:1.5;display:grid}#gr{font-size:24px;font-weight:900}
+#msg{left:0;right:0;top:27%;text-align:center;opacity:0}#msg.on{animation:slam 2.3s both}#msg b{display:block;font-size:clamp(40px,8vw,92px);font-weight:900;font-style:italic;line-height:1}#msg span{font-size:clamp(17px,2.2vw,24px);font-weight:700}#msg.bad b{color:var(--red)}#msg.good b{color:#ffd45e}#msg.cop b{color:#8fb4ff}
+@keyframes slam{0%{opacity:0;transform:scale(1.7) skewX(-10deg)}9%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateX(4%)}}
+#cop{left:50%;top:calc(3vh + 15.2vh);transform:translateX(-50%);width:30vw;min-width:220px;text-align:center;opacity:0;font-weight:700;line-height:1.3}#cop.on{opacity:1}#cop .hp{height:6px;background:#0009;border-radius:3px;overflow:hidden;margin-bottom:4px}#hp{display:block;height:100%;background:#7fa8ff;transform-origin:left}
+#rad{left:50%;bottom:20px;transform:translateX(-50%);max-width:min(440px,42vw);background:#0b1526e6;border-left:0;border-radius:8px;padding:8px 14px;font-size:16px;opacity:0;transition:opacity .25s;text-shadow:none;text-align:center}#rad.on{opacity:1}#rad b{color:#9dbcff}
+#drift{left:0;right:0;bottom:26%;text-align:center;font-size:30px;font-weight:900;font-style:italic;color:#ffd45e}
+#ln{top:0;bottom:0;width:24vw;opacity:0}#ln.l{left:0;opacity:1;background:linear-gradient(90deg,#ff2a1a66,#0000)}#ln.r{right:0;opacity:1;background:linear-gradient(-90deg,#2f62ff66,#0000)}#ln.l,#ln.r{animation:fl .5s infinite alternate}@keyframes fl{to{opacity:.35}}
+.pane{position:fixed;inset:0;display:grid;place-items:center;background:#0b131b99;padding:16px;overflow:auto}.sign{background:var(--green);border:4px solid #fff;outline:6px solid var(--green);border-radius:20px;padding:26px 30px;width:min(520px,100%);display:grid;gap:16px}.sign h2{font-size:clamp(28px,4.6vw,40px);line-height:1.05;font-weight:900}.sign dl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sign dt{font-size:15px}.sign dd{font-size:24px;font-weight:900}.sign .keys b{font-weight:900}.sign nav{display:flex;gap:10px;flex-wrap:wrap}.sign nav button{flex:1;background:#fff;color:#00482b;border-color:#fff}
+#pause{display:none}[data-state=pause] #pause{display:grid}
+@media(max-width:760px){#tl p{font-size:14px}#rad{bottom:150px;max-width:80vw}#bl{font-size:14px}#gr{font-size:19px}}
+</style>
+<section id="hud" aria-live="off">
+<div id="ln"></div>
+<div id="tl"><svg viewBox="0 0 300 52" aria-hidden="true"><path id="pa"/><path id="pl"/><g id="pk"></g><circle id="pd" r="6"/></svg><b id="el"></b><p id="ds"></p></div>
+<div id="tr"><div id="tm"></div><div id="sc"></div><button type="button" id="pb">Pause</button></div>
+<div id="cop"><div class="hp"><i id="hp"></i></div>Officer Bird: <span id="cs"></span></div>
+<div id="feed"></div><div id="msg"><b></b><span></span></div><div id="drift"></div>
+<div id="bl"><span id="gr"></span><span id="ch"></span><span id="fl"></span><span id="wd"></span></div>
+<div id="rad"><b>Radio:</b> <span id="radio"></span></div>
+<div id="br"><div id="spd">0</div><small>mph</small><div id="trg" aria-hidden="true"><i><b id="bb"></b></i><i><b id="tb"></b></i></div><div class="bar"><i id="bo"></i></div></div>
+</section>
+<section id="pause" class="pane"><div class="sign"><h2>Paused</h2><p id="fps"></p><p id="ptx">WASD drive, Space handbrake, Shift boost, C chains when stopped, F fly, E and Q up and down, V camera, R reset, M sound.</p><nav><button type="button" id="resume">Keep driving</button><button type="button" id="quit">Garage</button></nav></div></section>
+<section id="help" class="pane" hidden><div class="sign"><h2>Controls</h2>
+<p class="keys" id="kb"><b>WASD or arrows</b> drive, <b>Space</b> handbrake, <b>Shift</b> boost, <b>C</b> chains when stopped, <b>F</b> fly, <b>E / Q</b> up and down, <b>V</b> camera, <b>R</b> reset, <b>P</b> pause, <b>M</b> sound. In the garage, <b>drag</b> or <b>Q / E</b> to look around, <b>scroll</b> to zoom.</p>
+<p class="keys" id="cb"><b>Right trigger</b> accelerate, <b>Left trigger</b> brake and reverse, <b>Left stick</b> steer, <b>A</b> boost, <b>B</b> handbrake, <b>X</b> chains when stopped, <b>Y</b> camera, <b>D-pad up</b> take off, <b>RB / LB</b> up and down, <b>View</b> reset, <b>Menu</b> pause. In the garage, <b>right stick</b> to look around.</p>
+<p id="pi"></p><nav><button type="button" id="hx">Close</button></nav></div></section>
+<section id="result" class="pane" hidden><div class="sign"><h2 id="rt"></h2><p id="rs"></p><dl id="rg"></dl><nav><button type="button" id="again">Drive again</button><button type="button" id="garage">Garage</button></nav></div></section>
+<section id="fail" class="pane" hidden><div class="sign"><h2>3D graphics are off</h2><p>This game needs WebGL. Turn on hardware acceleration in your browser settings, then reload.</p></div></section>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>if(!window.THREE)document.getElementById('fail').hidden=false</script>
+<script src="pad.js"></script><script src="route.js"></script><script src="world.js"></script><script src="cars.js"></script><script src="forest.js"></script><script src="crew.js"></script><script src="game.js"></script>
+</body></html>

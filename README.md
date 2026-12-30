@@ -1,0 +1,41 @@
+# Whiteout on I-80
+
+A 3D arcade driving game set on Interstate 80 in a blizzard. Pick a vehicle in Auburn, climb over Donner Summit and reach Truckee before the clock runs out, while Officer Bird tries to spin you out.
+
+## Play
+
+Open `index.html` in Chrome, Edge, Firefox or Safari. You need an internet connection, because the page loads the three.js graphics library and a font from the web. There is nothing to install or build.
+
+To play from a web link, turn on GitHub Pages: **Settings > Pages > Deploy from a branch > main > Save**.
+
+## Controls
+
+| Action | Keyboard | Xbox controller |
+|---|---|---|
+| Accelerate, brake | W, S or arrows | Right, left trigger |
+| Steer | A, D or arrows | Left stick |
+| Handbrake | Space | B |
+| Boost | Shift | A |
+| Chains (when stopped) | C | X |
+| Take off (flying car) | F | D-pad up |
+| Fly up, down | E, Q | RB, LB |
+| Camera | V | Y |
+| Reset, pause | R, P | View, Menu |
+| Sound | M | |
+
+## Files
+
+| File | What it does |
+|---|---|
+| `index.html` | Page, menus and on-screen display |
+| `route.js` | I-80 alignment, towns, elevations and bridges |
+| `world.js` | Road, terrain, signs, snow and visual effects |
+| `forest.js` | Trees |
+| `cars.js` | Vehicles and their specs |
+| `crew.js` | Chain crew, CHP officer, cruiser and flares |
+| `pad.js` | Controller support |
+| `game.js` | Physics, traffic, Officer Bird, camera, scoring and sound |
+
+## Credits
+
+Interchange coordinates come from [TravelMapping HighwayData](https://github.com/TravelMapping/HighwayData). Graphics use [three.js](https://threejs.org). The road is condensed and some elevations are estimates. This is a game: for real road conditions, call 511.
