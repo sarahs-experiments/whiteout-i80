@@ -9,12 +9,12 @@ const GLIDES = { spiral: ['Spiral', 1], charlotte: ['Charlotte spiral', 1.35], h
 // Any position on the other foot: the same shape, mirrored
 const MIR = {}, mirror = k => MIR[k] ||= (() => { const p = POSES[k], f = (a, ...n) => a.map((v, i) => n.includes(i) ? -v : v); return { ...p, hip: f(p.hip, 0), tor: f(p.tor, 1, 2), head: f(p.head, 1, 2), hl: f(p.hr, 0), hr: f(p.hl, 0), sl: f(p.sr, 0, 4, 5), sr: f(p.sl, 0, 4, 5), fl: p.fr, fr: p.fl, el: p.er, er: p.el, gl: p.gr, gr: p.gl }; })();
 // Ballet arms. Every shape is a curve from shoulder to fingertip: elbows lifted and soft, hands a little in front, the eyes following the leading hand
-const SIDE = [.10, .20, 1], RND = [1, .25, .25], LOWA = [1, .30, .35], UP = [1, .05, .30], shp = (hl, hr, el, er, head = [0, 0, 0], tw = 0, wr = .28) => ({ hl, hr, el, er, head, tw, wr }), flipS = d => shp([-d.hr[0], d.hr[1], d.hr[2]], [-d.hl[0], d.hl[1], d.hl[2]], d.er, d.el, [d.head[0], -d.head[1], -d.head[2]], -d.tw, d.wr);
+const SIDE = [.10, .10, 1], RND = [1, .25, .25], LOWA = [1, .30, .35], UP = [1, .05, .30], shp = (hl, hr, el, er, head = [0, 0, 0], tw = 0, wr = .28) => ({ hl, hr, el, er, head, tw, wr }), flipS = d => shp([-d.hr[0], d.hr[1], d.hr[2]], [-d.hl[0], d.hl[1], d.hl[2]], d.er, d.el, [d.head[0], -d.head[1], -d.head[2]], -d.tw, d.wr);
 const ARMS = {
   low: shp([-.125, -.290, -.215], [.125, -.290, -.215], LOWA, LOWA, [.12, .10, .03], 0, .42),           // bras bas
   first: shp([-.090, -.020, -.395], [.090, -.020, -.395], RND, RND, [.10, .06, .03], 0, .46),            // as if holding a large ball
-  second: shp([-.585, .070, -.235], [.585, .070, -.235], SIDE, SIDE, [-.03, .10, .02], 0, .30),
-  long: shp([-.610, .125, -.140], [.610, .125, -.140], SIDE, SIDE, [-.08, -.12, -.04], 0, -.16),          // allongé: the breath at the end of a phrase
+  second: shp([-.612, .090, -.190], [.612, .090, -.190], SIDE, SIDE, [-.03, .10, .02], 0, .30),
+  long: shp([-.625, .140, -.145], [.625, .140, -.145], SIDE, SIDE, [-.08, -.12, -.04], 0, -.16),          // allongé: the breath at the end of a phrase
   fifth: shp([-.105, .590, -.165], [.105, .590, -.165], UP, UP, [-.16, -.14, -.05], 0, .46),
   demi: shp([-.420, -.190, -.265], [.420, -.190, -.265], SIDE, SIDE, [.06, .12, .04], 0, .24),
   offer: shp([-.350, .110, -.440], [.350, .110, -.440], [.6, .2, .7], [.6, .2, .7], [-.10, .04, 0], 0, .05),
@@ -27,7 +27,9 @@ const ARMS = {
 };
 for (const k of ['third', 'cross', 'arab', 'wave', 'sweep']) ARMS[k + 'R'] = flipS(ARMS[k + 'L']);
 // Ports de bras. Arms pass through first on the way up, open through second on the way down, and never stop between
-const PHRASES = [['low', 'first', 'fifth', 'second'], ['long', 'waveL', 'waveR', 'demi'], ['first', 'thirdL', 'second', 'long'], ['arabL', 'second', 'arabR', 'second'], ['low', 'first', 'crossR', 'thirdR'], ['long', 'sweepL', 'fifth', 'second'], ['demi', 'heart', 'offer', 'long'], ['waveR', 'sweepR', 'crossL', 'second']];
+const OUT = ['second', 'second', 'long', 'second'], PHRASES = [['low', 'first', 'fifth', 'second'], ['long', 'waveL', 'waveR', 'demi'], ['first', 'thirdL', 'second', 'long'], ['arabL', 'second', 'arabR', 'second'], ['low', 'first', 'crossR', 'thirdR'], ['long', 'sweepL', 'fifth', 'second'], ['demi', 'heart', 'offer', 'long'], ['waveR', 'sweepR', 'crossL', 'second']];
+// Arms held out to the side are home. Each phrase leaves from there and comes back
+for (let i = PHRASES.length - 1; i >= 0; i--) PHRASES.splice(i, 0, OUT);
 // The same language inside held moves. Times are in beats of the move's own breath
 const HELD = { eagle: ['second', 'long', 'fifth', 'thirdL', 'second', 'thirdR'], ina: ['long', 'thirdR', 'fifth', 'thirdL'], knee: ['long', 'offer', 'fifth', 'second'], layback: ['fifth', 'fifth', 'offer', 'thirdL', 'fifth', 'thirdR'], upright: ['first', 'first', 'fifth', 'fifth'] };
 // A smooth path through the shapes, followed by direction and reach so the arm never folds up halfway
