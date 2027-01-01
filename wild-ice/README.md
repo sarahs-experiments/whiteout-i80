@@ -14,6 +14,10 @@ Play with a keyboard, an Xbox controller or touch. **How to skate** in the menu 
 
 After each skate the game cuts a 15 second reel from the best moments, in clips of 2 to 6 seconds. Choose vertical or horizontal, then save it. Recording happens in the browser and nothing is uploaded. You can also film the whole skate, or save a picture of the lines from above.
 
+## Physics
+
+The top right corner shows speed, acceleration and G-force, plus height, air time, spin rate and take-off and landing force for each jump. They are worked out from the skater's own motion under 9.8 m/s² of gravity. Take-off assumes a 0.30 second push. Landing is the peak of a half-sine impact lasting 0.125 seconds. Her biggest jumps are higher and longer than real ones.
+
 ## Files
 
 | File | What it does |
