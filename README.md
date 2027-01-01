@@ -67,3 +67,7 @@ The page uses [GoatCounter](https://www.goatcounter.com) to count visits. It set
 ## Credits
 
 Interchange coordinates come from [TravelMapping HighwayData](https://github.com/TravelMapping/HighwayData). Graphics use [three.js](https://threejs.org). The road is condensed and some elevations are estimates. This is a game: for real road conditions, call 511.
+
+## Also in this repository
+
+[Wild Ice](wild-ice/), a figure skating game.
